@@ -116,6 +116,41 @@ public static class AppLanguage
     }
 
     private const string Catalog = """
+Logic & Patterns|היגיון ודפוסים|Логика и узоры
+Settings|הגדרות|Настройки
+Arrow|חץ|Стрелка
+Weighted Keyboard|מקלדת משוקללת|Клавиатура с весами
++ − × ÷ Mixed|תרגול מעורב + − × ÷|Смешанные + − × ÷
+Number|מספר|Число
+From number to number|ממספר למספר|От числа к числу
+Quantity|כמות|Количество
+Each side has five keys and represents one part. Find a new partition each time.|בכל צד חמישה מקשים המייצגים חלק אחד. מצאו חלוקה חדשה בכל פעם.|На каждой стороне пять клавиш, представляющих одну часть. Каждый раз находите новое разбиение.
+Partition with history|פירוק עם היסטוריה|Разбиение с историей
+More activities|פעילויות נוספות|Другие занятия
+Input|קלט|Ввод
+Parallel · hold keys together|במקביל · מחזיקים קלידים יחד|Одновременно · удерживайте клавиши вместе
+One by one · tap keys to change them|אחד־אחד · מקישים לשינוי הקלידים|По одной · нажимайте для изменения клавиш
+Start from the previous editable pattern|מתחילים מהדפוס הקודם וניתן לשנותו|Начинать с предыдущего изменяемого узора
+Smallest target number|מספר היעד הקטן ביותר|Наименьшее целевое число
+Largest target number|מספר היעד הגדול ביותר|Наибольшее целевое число
+Allowed target numbers|מספרי יעד מותרים|Допустимые целевые числа
+All numbers|כל המספרים|Все числа
+Even numbers|מספרים זוגיים|Чётные числа
+Odd numbers|מספרים אי־זוגיים|Нечётные числа
+Allow an empty part (zero)|מאפשרים חלק ריק (אפס)|Разрешить пустую часть (ноль)
+Count swapped parts as the same partition|חלקים בסדר הפוך נחשבים לאותו פירוק|Считать перестановку частей тем же разбиением
+Live number feedback|הצגת הכמות בזמן התרגול|Показ текущего количества
+Blind after 3 visible successes|הסתרה לאחר 3 הצלחות גלויות|Скрыть после 3 успехов с видимым счётом
+Keep numbers visible|המספרים נשארים גלויים|Оставить числа видимыми
+Start blind|מתחילים בהסתרה|Начать со скрытым счётом
+Blind hides the live count, while the target and history stay visible. Once automatic blind mode starts, mistakes do not reveal the count.|הסתרה מסתירה את הכמות הנוכחית. היעד וההיסטוריה נשארים גלויים. לאחר תחילת ההסתרה האוטומטית, טעויות אינן חושפות את הכמות.|Скрывается текущий счёт. Цель и история остаются видимыми. После автоматического скрытия ошибки не раскрывают счёт.
+Restart with 3 visible attempts|מתחילים מחדש עם 3 ניסיונות גלויים|Начать заново с 3 видимых попыток
+Choose a range with at least one allowed number and partition.|יש לבחור טווח עם מספר ופירוק מותרים.|Выберите диапазон хотя бы с одним допустимым числом и разбиением.
+Make two groups with an empty key between them. Find a new partition each time.|יוצרים שתי קבוצות עם קליד ריק ביניהן. מוצאים פירוק חדש בכל פעם.|Создайте две группы с пустой клавишей между ними. Каждый раз находите новое разбиение.
+Make the requested quantity. Any arrangement of keys is accepted.|יוצרים את הכמות המבוקשת. כל סידור של הקלידים מתקבל.|Наберите нужное количество. Подходит любое расположение клавиш.
+History|היסטוריה|История
+Visible|גלוי|Видимый счёт
+Blind|מוסתר|Скрытый счёт
 Keyboard arrow · variable length|חץ על המקלדת · אורך משתנה|Стрелка на клавиатуре · переменная длина
 Keyboard arrow · fixed length|חץ על המקלדת · אורך קבוע|Стрелка на клавиатуре · фиксированная длина
 Keyboard arrow · ordinal|חץ על המקלדת · Ordinal|Стрелка на клавиатуре · порядковая
@@ -280,6 +315,8 @@ Remember grip changes — Hard|זכירת שינויי אחיזה — קשה|З�
 Easy grip changes settings|הגדרות שינויי אחיזה — קל|Настройки изменений хватов — легко
 Hard grip changes settings|הגדרות שינויי אחיזה — קשה|Настройки изменений хватов — сложно
 Start practice|התחלת התרגול|Начать практику
+Apply|החלה|Применить
+Show previous and next exercise arrows|הצגת חצים לתרגיל הקודם והבא|Показывать стрелки предыдущего и следующего упражнения
 Apply and restart practice|החלה והתחלת התרגול מחדש|Применить и перезапустить практику
 Keep left hand at the bottom|השארת יד שמאל בתחתית|Держать левую руку внизу
 Prefer the same left-hand size between questions. Move the right hand when needed.|העדפת גודל קבוע ליד שמאל בין שאלות. הזזת יד ימין לפי הצורך.|По возможности сохранять размер левой руки между вопросами. Перемещать правую при необходимости.

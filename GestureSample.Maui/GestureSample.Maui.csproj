@@ -44,8 +44,9 @@
 	<!-- iOS development signing -->
 	<PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-ios'">
 		<ProvisioningType>automatic</ProvisioningType>
-		<CodesignKey>Apple Development: Created via API (8LC2PPNR53)</CodesignKey>
-		<CodesignProvision>VS: com.companyname.gesturesample.maui Development</CodesignProvision>
+		<!-- Leave CodesignKey and CodesignProvision unset so the build can select
+		     a matching installed identity/profile on the current build host.
+		     Local.Build.props or command-line properties can select explicit ones. -->
 
 		<!-- Do not generate an IPA locally -->
 		<BuildIpa>false</BuildIpa>

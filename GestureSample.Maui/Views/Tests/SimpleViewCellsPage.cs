@@ -29,6 +29,15 @@ namespace GestureSample.Views.Tests
     {
         // Optional page-level navigation after feedback; answer evaluation remains unchanged.
         public Func<bool, Task<bool>>? PracticeAttemptCompletedAsync { get; set; }
+        public Func<Task>? NumberPracticeSettingsRequestedAsync { get; set; }
+        private bool _numberPracticeFeedbackVisible = true;
+        private bool[]? _numberPracticePreviousPattern;
+
+        public void SetNumberPracticeFeedbackVisible(bool visible)
+        {
+            _numberPracticeFeedbackVisible = visible;
+            _pianoKeyboard?.SetNumberFeedbackVisible(visible);
+        }
         private Label _statusLight1Icon = new()
         {
             FontSize = 12,
@@ -1150,7 +1159,7 @@ namespace GestureSample.Views.Tests
             bool usesInlineCheck = ShouldUseInlineKeyboardCheckButton();
             bool showInlineCheck = usesInlineCheck &&
                                    _btnKeyboardCheckInline != null &&
-                                   _btnKeyboardCheckInline.IsVisible &&
+                                   (_config.NumberPractice != null || _btnKeyboardCheckInline.IsVisible) &&
                                    !isFeedbackState &&
                                    !showTutorialStepCounter;
             // The keyboard timer owns IsVisible; refreshing layout must not start
@@ -2123,6 +2132,14 @@ namespace GestureSample.Views.Tests
             // prompt could become visible first, so a fast initial press was accepted and
             // then erased by the later PianoInit call.
             bool preparedAnswerKeyboardEarly = newExercise && _isKeyboard && !_config.FromNumToNum;
+            if (newExercise && _config.NumberPractice is { } numberPractice)
+            {
+                bool[] seed = numberPractice.ContinueFromPrevious && _numberPracticePreviousPattern != null
+                    ? _numberPracticePreviousPattern.ToArray()
+                    : new bool[numberPractice.KeyCount];
+                _pianoKeyboard.initColors = seed.ToArray();
+                _pianoKeyboard.PianoInit(seed);
+            }
             if (preparedAnswerKeyboardEarly)
             {
                 _taskMainHost?.SetHelpTurnCuesEnabled(false);
@@ -2162,7 +2179,20 @@ namespace GestureSample.Views.Tests
                 _btnNext.IsEnabled = ShouldUseArrowLabelRetryButtons()
                     ? _isPageInteractionEnabled && ShouldEnableArrowLabelRetryNextButton()
                     : _gamePlay.GuessNumber > 0 && !newExercise;
-            if (_config.IsHistory) _lblHistory.Text = GenerateHistoryString(_gamePlay.AllHistory.Where(item => item.Sum == _gamePlay.Sum).ToList());
+            if (_config.IsHistory)
+            {
+                if (_config.NumberPractice is { } historyOptions)
+                {
+                    IEnumerable<PPWObject> history = _gamePlay.AllHistory;
+                    if (historyOptions.CountSwappedOnce)
+                        history = history.Where(item => item.Addend1 >= item.Addend2);
+                    _lblHistory.Text = AppLanguage.Text("History") + "\n" + string.Join("\n",
+                        history.OrderBy(item => item.Sum).ThenBy(item => item.Addend1)
+                            .Select(item => $"{item.Addend1} + {item.Addend2} = {item.Sum}"));
+                }
+                else
+                    _lblHistory.Text = GenerateHistoryString(_gamePlay.AllHistory.Where(item => item.Sum == _gamePlay.Sum).ToList());
+            }
             if (_isThreeTexts && !UsesArrowLabelPromptStage() && (_config.UIQuestionType != UIQuestionType.ThreeAddends || newExercise))
             {
                 _txtAddend1.Text = _gamePlay.addend1 == PPWGamePlay.NAN ? "" : _gamePlay.addend1.ToString();
@@ -5045,6 +5075,8 @@ namespace GestureSample.Views.Tests
 
             if (checkResult.IsCorrect)
             {
+                if (_config.NumberPractice != null && !checkResult.RefreshCurrentQuestion)
+                    _numberPracticePreviousPattern = _pianoKeyboard.ToBitArray().ToArray();
                 onCorrect?.Invoke();
             }
 
@@ -7128,6 +7160,7 @@ namespace GestureSample.Views.Tests
         // Changed to async so we can await tutorial animation without changing constructor call site.
         private void InitializeUI()
         {
+            bool partitionHistory = _config.NumberPractice?.IsPartition == true;
             bool isVerticalPrecisionLayout = _config.KeyboardConfig?.IsVerticalPrecisionPinchExercise == true;
             bool isPianoHigh = UsesSyncKeyboardSubmissionMode() &&
                                (_config.UIQuestionType == UIQuestionType.OnlyKeyboard || !_config.KeyboardConfig.KeyboardOnlyForHelp);
@@ -7150,6 +7183,16 @@ namespace GestureSample.Views.Tests
             }
             };
             _rootGrid = grid;
+            if (partitionHistory)
+            {
+                grid.RowDefinitions[0].Height = GridLength.Star;
+                grid.RowDefinitions[2].Height = new GridLength(320);
+                grid.SizeChanged += (_, _) =>
+                {
+                    if (grid.Height > 0)
+                        grid.RowDefinitions[2].Height = new GridLength(Math.Clamp(grid.Height * 0.50, 160, 420));
+                };
+            }
             EnsureCorrectExpressionLabel();
 
             BoxView pageBackground = new()
@@ -7452,7 +7495,7 @@ namespace GestureSample.Views.Tests
                     Text = "History:\n",
                     HorizontalOptions = LayoutOptions.Center
                 };
-                vsl.Add(_lblHistory);
+                if (!partitionHistory) vsl.Add(_lblHistory);
             }
 
             if (_config.UIQuestionType == UIQuestionType.LogicalKeyboards)
@@ -7487,7 +7530,22 @@ namespace GestureSample.Views.Tests
                 vsl.VerticalOptions = LayoutOptions.End;
             }
             _exerciseQuestionAnchor = vsl;
-            grid.Add(vsl);
+            if (partitionHistory)
+            {
+                var questionAndHistory = new Grid
+                {
+                    RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) }
+                };
+                questionAndHistory.Add(vsl, 0, 0);
+                questionAndHistory.Add(new ScrollView
+                {
+                    Content = _lblHistory,
+                    Margin = new Thickness(12, 0, 12, 8),
+                    AutomationId = "NumberPartitionHistory"
+                }, 0, 1);
+                grid.Add(questionAndHistory, 0, 0);
+            }
+            else grid.Add(vsl);
             if (UsesArrowPromptAnswerWithoutMainKeyboard)
                 Grid.SetRowSpan(vsl, grid.RowDefinitions.Count);
 
@@ -7561,6 +7619,31 @@ namespace GestureSample.Views.Tests
                     keyboardControlBar.IsVisible = !_config.KeyboardConfig.HideMainKeyboard || _isArrowLabelRetryHelpVisible;
                     grid.Add(keyboardControlBar);
                     Grid.SetRow(keyboardControlBar, 1);
+
+                    if (_config.NumberPractice != null)
+                    {
+                        var numberSettings = new Button
+                        {
+                            Text = "⚙\uFE0E", FontSize = 22,
+                            WidthRequest = 44, HeightRequest = 44,
+                            Padding = 0, CornerRadius = 22,
+                            BackgroundColor = Colors.White,
+                            TextColor = Color.FromArgb("#2D2530"),
+                            BorderColor = Color.FromArgb("#E9E1DC"), BorderWidth = 1,
+                            HorizontalOptions = LayoutOptions.End,
+                            VerticalOptions = LayoutOptions.Start,
+                            Margin = new Thickness(0, 12, 12, 0), ZIndex = 1001,
+                            AutomationId = "NumberPracticeSettings"
+                        };
+                        numberSettings.Clicked += async (_, _) =>
+                        {
+                            if (NumberPracticeSettingsRequestedAsync != null)
+                                await NumberPracticeSettingsRequestedAsync();
+                        };
+                        grid.Add(numberSettings);
+                        Grid.SetRow(numberSettings, 0);
+                        Grid.SetRowSpan(numberSettings, grid.RowDefinitions.Count);
+                    }
 
                     bool showStageSideControls =
                         _config.KeyboardConfig.SupportsGripChildAssistance ||

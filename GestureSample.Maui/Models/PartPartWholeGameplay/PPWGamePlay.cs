@@ -504,7 +504,8 @@ namespace GestureSample.Maui.Models
             // even when an out-of-range factorization has the correct product.
             // Other operations can display equivalent variants outside their
             // generation bounds.
-            if ((CurrentOperation == Operation.Multiplication || !isCorrectEquation) && !IsCorrectInput())
+            if ((CurrentOperation == Operation.Multiplication || Config.NumberPractice != null || !isCorrectEquation) &&
+                (!IsCorrectInput() || (Config.NumberPractice != null && !Config.NumberPractice.AllowsParts(addend1, addend2))))
             {
                 _status = Statement.WrongInput;
                 addend1 = oldA1;
@@ -1716,6 +1717,12 @@ namespace GestureSample.Maui.Models
         public void GeneratePossibleTriadsSet()
         {
             PossibleTriads.Clear();
+            if (Config.NumberPractice is { } numberPractice)
+            {
+                foreach (var choice in numberPractice.Choices())
+                    PossibleTriads.Add(new PPWObject(choice.First, choice.Second, choice.Total));
+                return;
+            }
             int minAddend = Config.MinAddend, maxAddend = Config.MaxAddend, minSum = Config.MinSum, maxSum = Config.MaxSum;
             int minAddend2 = Config.EffectiveMinAddend2;
             int maxAddend2 = Config.EffectiveMaxAddend2;

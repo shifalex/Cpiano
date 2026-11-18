@@ -18,4 +18,6 @@ public static class StageNavigationPreferences
     private static string Key(string stage) => $"stage_manual_advance_v1_{LanguagePreferences.UserId?.ToString("D") ?? "guest"}_{StageKey(stage)}";
     public static bool IsManual(string stage) => Preferences.Default.Get(Key(stage), false);
     public static void SetManual(string stage, bool manual) => Preferences.Default.Set(Key(stage), manual);
+    public static bool ShowReview(string stage) => Preferences.Default.Get(Key(stage) + "_show_review", false);
+    public static void SetShowReview(string stage, bool visible) => Preferences.Default.Set(Key(stage) + "_show_review", visible);
 }

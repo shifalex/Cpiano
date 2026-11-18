@@ -94,9 +94,17 @@ namespace GestureSample.Maui.Models
         protected virtual Color TraceThirdColor => THIRD_COLOR.WithAlpha(0.7f);
         private Microsoft.Maui.Controls.Entry? _headerResultEntry;
         private View? _headerResultVisibilityTarget;
+        private View? _numberFeedbackHeader;
+
+        public void SetNumberFeedbackVisible(bool visible)
+        {
+            if (_numberFeedbackHeader != null)
+                _numberFeedbackHeader.IsVisible = visible;
+        }
         private bool _headerResultInitiallyVisible;
         private bool _headerResultVisible;
         public bool SupportsExternalHeaderResultVisibilityToggle =>
+            _gamePlay.Config.NumberPractice == null &&
             _headerResultInitiallyVisible && _headerResultVisibilityTarget != null;
 
         private void EnsureAllKeyTextIsBlack()
@@ -250,6 +258,7 @@ After:
             _keyboardQuestionRepository = ServiceHelper.GetService<KeyboardQuestionRepository>();
             _visibilityChangeEventRepository = ServiceHelper.GetService<VisibilityChangeEventRepository>();
             _patterns = pianoConfig.SyncType == SyncType.Spatial ||
+                gamePlay.Config.NumberPractice?.IsPartition == true ||
                 pianoConfig.ImposeEdges ||
                 pianoConfig.IsMulticolor ||
                 pianoConfig.WeightsArray != null;
@@ -445,6 +454,7 @@ After:
                 Microsoft.Maui.Controls.Grid.SetColumn(g, 0);
                 Microsoft.Maui.Controls.Grid.SetColumnSpan(g, ColumnDefinitions.Count);
                 Children.Add(g);
+                _numberFeedbackHeader = g;
             }
             else
             {
@@ -523,7 +533,7 @@ After:
 
         private bool CanToggleSumHeaderVisibility(int textBoxesQuantity)
         {
-            return textBoxesQuantity == 1 || textBoxesQuantity == 3;
+            return _gamePlay.Config.NumberPractice == null && (textBoxesQuantity == 1 || textBoxesQuantity == 3);
         }
 
         private TapGestureRecognizer CreateHeaderTapGesture()
@@ -657,6 +667,11 @@ After:
         //Spatial
         protected virtual void setAddendsByPattern()
         {
+            if (_gamePlay.Config.NumberPractice?.IsPartition == true)
+            {
+                (_addend1, _addend2) = NumberPracticeOptions.CountPartition(ToBitArray());
+                return;
+            }
             if(Config.WeightsArray != null)
             {
                 _addend1 = 0; _addend2 = 0;

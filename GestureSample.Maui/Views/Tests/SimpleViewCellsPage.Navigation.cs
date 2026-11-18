@@ -66,7 +66,7 @@ public partial class SimpleViewCellsPage
         Grid.SetColumnSpan(_exerciseNavigationBar, Math.Max(1, grid.ColumnDefinitions.Count));
         // Existing stage gears already include navigation settings. Keep a compact
         // fallback only for activities without a settings screen of their own.
-        bool hasStageSettings = _config.KeyboardConfig?.IsArrow == true ||
+        bool hasStageSettings = _config.NumberPractice != null || _config.KeyboardConfig?.IsArrow == true ||
             (_config.KeyboardConfig?.ArrowLabelExerciseMode ?? GestureSample.Maui.ArrowLabelExerciseMode.None) != GestureSample.Maui.ArrowLabelExerciseMode.None ||
             _config.KeyboardConfig?.SupportsGripChildAssistance == true ||
             _config.KeyboardConfig?.IsTwoHandCombinationMemorize == true ||
@@ -108,7 +108,8 @@ public partial class SimpleViewCellsPage
     {
         if (_exerciseNavigationBar == null) return;
         bool ready = !_exerciseFeedbackInProgress && !_exerciseGenerationInProgress && !_exerciseNavigationBusy;
-        _exerciseNavigationBar.IsVisible = _manualExerciseAdvance || _exerciseReviewHistory.Count > 0 || _pendingManualAdvance != null;
+        _exerciseNavigationBar.IsVisible = (_manualExerciseAdvance || StageNavigationPreferences.ShowReview(_config.GameName)) &&
+            (_manualExerciseAdvance || _exerciseReviewHistory.Count > 0 || _pendingManualAdvance != null);
         _reviewBackButton!.IsVisible = _exerciseNavigationBar.IsVisible;
         _reviewBackButton!.IsEnabled = ready && _exerciseReviewHistory.CanMoveBack(_currentExerciseCompleted);
         _reviewForwardButton!.IsEnabled = ready && (_exerciseReviewHistory.IsReviewing || _pendingManualAdvance != null);
@@ -182,6 +183,8 @@ public partial class SimpleViewCellsPage
         return new ExerciseReviewSnapshot(() =>
         {
             foreach (var apply in restore) apply();
+            if (_config.NumberPractice != null)
+                _pianoKeyboard?.SetNumberFeedbackVisible(_numberPracticeFeedbackVisible);
         });
     }
 

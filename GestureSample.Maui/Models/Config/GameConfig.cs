@@ -320,6 +320,7 @@ public static string ToDString<TEnum>(this TEnum enumValue) where TEnum : struct
         // Plan / identity
         public ExercisePlan? Plan { get; set; } = null;
         public string GameName { get; set; } = "";
+        public NumberPracticeOptions? NumberPractice { get; set; }
 
         // Core rules
         public bool IsHistory { get; set; } = false;
