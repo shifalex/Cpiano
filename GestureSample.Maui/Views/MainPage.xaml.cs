@@ -2273,7 +2273,8 @@ namespace GestureSample.Views
             TwoHandMagnitudeVocabularyMode magnitudeVocabularyMode = TwoHandMagnitudeVocabularyMode.Intuitive,
             bool memorizeBoth = true,
             bool easyStage = false,
-            bool keepLeftAtBottom = false, GripAnchorHand? anchorHand = null)
+            bool keepLeftAtBottom = false, GripAnchorHand? anchorHand = null,
+            bool allowDownsizing = false)
         {
             GameConfig config = CreatePrecisionCopyConfig(
                 easyStage ? "Remember grip changes — Easy" : "Remember grip changes — Hard",
@@ -2285,6 +2286,7 @@ namespace GestureSample.Views
                 : Math.Clamp(rows, 7, 12);
             config.KeyboardConfig.PrecisionPinchMemorizeDelaySeconds = Math.Clamp(memorizeSeconds, 1, 10);
             config.KeyboardConfig.IsEasyTwoHandCombinationStage = easyStage;
+            config.KeyboardConfig.AllowEasyGripDownsizing = allowDownsizing;
             config.KeyboardConfig.KeepLeftHandAtBottom = keepLeftAtBottom;
                 config.KeyboardConfig.TwoHandCombinationAnchorHand = anchorHand ?? GripAnchorHand.Left;
             config.KeyboardConfig.SecondsPressingToAnswer = 1;

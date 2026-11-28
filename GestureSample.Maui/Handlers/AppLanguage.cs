@@ -403,6 +403,11 @@ How long is the right grip compared with the left grip?|מה אורך האחיז
 Are the lengths close together or far apart?|האורכים קרובים או רחוקים זה מזה?|Длины близки или сильно отличаются?
 Where is the smaller grip aligned with the larger grip?|איפה האחיזה הקטנה מוצמדת ביחס לגדולה?|Где меньший хват выровнен относительно большего?
 Options for young children|אפשרויות לילדים קטנים|Настройки для малышей
+Limit maximum grip distance|הגבלת מרחק האחיזה המרבי|Ограничить максимальное расстояние хвата
+Maximum grip distance|מרחק אחיזה מרבי|Максимальное расстояние хвата
+The distance between each hand's two fingers. Applies to the next grip exercise.|המרחק בין שתי האצבעות של כל יד. חל מתרגיל האחיזה הבא.|Расстояние между двумя пальцами каждой руки. Применяется со следующего задания.
+Allow downsizing|לאפשר הקטנת אחיזה|Разрешить уменьшение хвата
+Include changes that make a grip smaller.|לכלול שינויים שמקטינים אחיזה.|Включать изменения, уменьшающие хват.
 For Copy a grip, Remember a grip and Remember two grips. Changes apply to the next exercise.|להעתקת אחיזה, זכירת אחיזה וזכירת שתי אחיזות. השינויים יחולו מהתרגיל הבא.|Для копирования и запоминания одного или двух хватов. Изменения со следующего задания.
 Always start at the bottom|תמיד מתחילים מלמטה|Всегда начинать снизу
 Keep the base finger visible during recall|להשאיר את אצבע הבסיס גלויה בזמן הזכירה|Показывать нижний палец при запоминании

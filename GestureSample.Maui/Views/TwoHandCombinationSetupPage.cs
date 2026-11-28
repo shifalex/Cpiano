@@ -18,6 +18,7 @@ public sealed class TwoHandCombinationSetupPage : ContentPage
     private readonly CheckBox _askOnlyTarget = new();
     private readonly CheckBox _memorizeBoth = new();
     private readonly CheckBox _keepLeftAtBottom = new();
+    private readonly CheckBox _allowDownsizing = new() { AutomationId = "AllowEasyGripDownsizing" };
     private readonly Picker _anchorHand = new() { Title = "Anchor hand" };
     private readonly bool _easyStage;
     private readonly Picker _magnitudeVocabulary = new()
@@ -37,6 +38,8 @@ public sealed class TwoHandCombinationSetupPage : ContentPage
         current ??= MainPage.CreateTwoHandCombinationMemorizeConfig(
             TwoHandCombinationOptions.Hard, memorizeBoth: false).KeyboardConfig;
         _easyStage = current.IsEasyTwoHandCombinationStage;
+        _allowDownsizing.IsChecked = current.AllowEasyGripDownsizing;
+        _allowDownsizing.CheckedChanged += (_, _) => RefreshDownsizingChoices();
         _keepLeftAtBottom.IsChecked = current.KeepLeftHandAtBottom;
         _anchorHand.SelectedIndex = (int)current.TwoHandCombinationAnchorHand;
         Title = _easyStage ? "Easy grip changes settings" : "Hard grip changes settings";
@@ -108,6 +111,7 @@ public sealed class TwoHandCombinationSetupPage : ContentPage
         }
         body.Add(save);
         Content = new ScrollView { Content = body };
+        RefreshDownsizingChoices();
         UpdateSummary();
         RefreshLanguage();
     }
@@ -158,13 +162,13 @@ public sealed class TwoHandCombinationSetupPage : ContentPage
             TextColor = Ink, Margin = new Thickness(2, 9, 0, 1) });
         List<CheckBox> groupChoices = new();
         Button all = MiniButton("Select all"), clear = MiniButton("Clear");
-        all.Clicked += (_, _) => { foreach (CheckBox check in groupChoices) check.IsChecked = true; };
+        all.Clicked += (_, _) => { foreach (CheckBox check in groupChoices.Where(check => check.IsEnabled)) check.IsChecked = true; };
         clear.Clicked += (_, _) => { foreach (CheckBox check in groupChoices) check.IsChecked = false; };
         body.Add(new HorizontalStackLayout { Spacing = 7, Children = { all, clear } });
         foreach (var item in items)
         {
             if (_easyStage && (item.Option & TwoHandCombinationOptions.EasyExcluded) != 0) continue;
-            body.Add(ChoiceCard(item, current.TwoHandCombinationOptions.HasFlag(item.Option)));
+            body.Add(ChoiceCard(item, (current.TwoHandCombinationOptions & item.Option) != 0));
             groupChoices.Add(_choices[item.Option]);
         }
     }
@@ -187,7 +191,7 @@ public sealed class TwoHandCombinationSetupPage : ContentPage
         row.Add(check, 2, 0); card.Content = row;
         check.CheckedChanged += (_, e) => { card.BackgroundColor = e.Value ? Soft : Colors.White;
             card.Stroke = e.Value ? Accent.WithAlpha(.45f) : Color.FromArgb("#E9E1DC"); UpdateSummary(); };
-        TapGestureRecognizer tap = new(); tap.Tapped += (_, _) => check.IsChecked = !check.IsChecked;
+        TapGestureRecognizer tap = new(); tap.Tapped += (_, _) => { if (check.IsEnabled) check.IsChecked = !check.IsChecked; };
         card.GestureRecognizers.Add(tap); return card;
     }
 
@@ -203,6 +207,21 @@ public sealed class TwoHandCombinationSetupPage : ContentPage
         _magnitudeVocabulary.IsEnabled = !_memorizeBoth.IsChecked;
     }
 
+    private void RefreshDownsizingChoices()
+    {
+        foreach (var (option, check) in _choices)
+            check.IsEnabled = !_easyStage || _allowDownsizing.IsChecked ||
+                (option & ~TwoHandCombinationOptions.Downsizing) != 0;
+        UpdateSummary();
+    }
+
+    private TwoHandCombinationOptions SelectedCombinations()
+    {
+        var selected = _choices.Where(x => x.Value.IsChecked && x.Value.IsEnabled)
+            .Aggregate(TwoHandCombinationOptions.None, (value, x) => value | x.Key);
+        return _easyStage && !_allowDownsizing.IsChecked ? selected & ~TwoHandCombinationOptions.Downsizing : selected;
+    }
+
     private View PracticeCard()
     {
         VerticalStackLayout v = new() { Spacing = 12 };
@@ -211,7 +230,10 @@ public sealed class TwoHandCombinationSetupPage : ContentPage
         v.Add(ToggleRow("Quick movement animations", "Normal question color, no tutorial pause", _animate));
         v.Add(ToggleRow("Vary interval sizes", "Keep the bottom anchor while changing proportions", _vary));
         if (_easyStage)
+        {
             v.Add(ToggleRow("Keep left hand at the bottom", "Prefer the same left-hand size between questions. Move the right hand when needed.", _keepLeftAtBottom));
+            v.Add(ToggleRow("Allow downsizing", "Include changes that make a grip smaller.", _allowDownsizing));
+        }
         else
             v.Add(new VerticalStackLayout { Spacing = 3, Children = { new Label { Text = "Anchor hand", FontAttributes = FontAttributes.Bold, TextColor = Ink }, new Label { Text = "The anchor grip stays unchanged between combinations. Both practices either hand.", FontSize = 12, TextColor = Ink.WithAlpha(.62f) }, _anchorHand } });
         v.Add(ToggleRow("Read instruction aloud", "Speak the transformation shown above the keyboard", _readAloud));
@@ -229,14 +251,14 @@ public sealed class TwoHandCombinationSetupPage : ContentPage
 
     private async Task SaveAsync(Label warning)
     {
-        TwoHandCombinationOptions selected = _choices.Where(x => x.Value.IsChecked)
-            .Aggregate(TwoHandCombinationOptions.None, (value, x) => value | x.Key);
+        TwoHandCombinationOptions selected = SelectedCombinations();
         if (selected == TwoHandCombinationOptions.None) { warning.IsVisible = true; return; }
         GameConfig config = MainPage.CreateTwoHandCombinationMemorizeConfig(selected, _animate.IsChecked,
             _vary.IsChecked, (int)Math.Round(_rows.Value), (int)Math.Round(_seconds.Value),
             _readAloud.IsChecked, _askOnlyTarget.IsChecked,
             (TwoHandMagnitudeVocabularyMode)Math.Max(0, _magnitudeVocabulary.SelectedIndex), _memorizeBoth.IsChecked,
-            _easyStage, _keepLeftAtBottom.IsChecked, _easyStage ? null : (GripAnchorHand)Math.Max(0, _anchorHand.SelectedIndex));
+            _easyStage, _keepLeftAtBottom.IsChecked, _easyStage ? null : (GripAnchorHand)Math.Max(0, _anchorHand.SelectedIndex),
+            _allowDownsizing.IsChecked);
         SimpleViewCellsPage replacement = new(config);
         if (_exercisePage != null && Navigation.NavigationStack.Contains(_exercisePage))
         {
@@ -250,8 +272,7 @@ public sealed class TwoHandCombinationSetupPage : ContentPage
         if (_exercisePage is not SimpleViewCellsPage exercise)
             return;
 
-        TwoHandCombinationOptions selected = _choices.Where(x => x.Value.IsChecked)
-            .Aggregate(TwoHandCombinationOptions.None, (value, x) => value | x.Key);
+        TwoHandCombinationOptions selected = SelectedCombinations();
         if (selected == TwoHandCombinationOptions.None) { warning.IsVisible = true; return; }
         int rows = (int)Math.Round(_rows.Value);
         if (!exercise.CanApplyTwoHandCombinationRowsWithoutRestart(rows))
@@ -265,12 +286,13 @@ public sealed class TwoHandCombinationSetupPage : ContentPage
         exercise.ApplyTwoHandCombinationSettings(selected, _animate.IsChecked, _vary.IsChecked,
             (int)Math.Round(_seconds.Value), _readAloud.IsChecked, _askOnlyTarget.IsChecked,
             (TwoHandMagnitudeVocabularyMode)Math.Max(0, _magnitudeVocabulary.SelectedIndex), _memorizeBoth.IsChecked,
-            _keepLeftAtBottom.IsChecked, _easyStage ? null : (GripAnchorHand)Math.Max(0, _anchorHand.SelectedIndex));
+            _keepLeftAtBottom.IsChecked, _easyStage ? null : (GripAnchorHand)Math.Max(0, _anchorHand.SelectedIndex),
+            _allowDownsizing.IsChecked);
         await Navigation.PopAsync();
     }
 
-    private void SetAll(bool value) { foreach (CheckBox c in _choices.Values) c.IsChecked = value; UpdateSummary(); }
-    private void UpdateSummary() { int n = _choices.Values.Count(x => x.IsChecked);
+    private void SetAll(bool value) { foreach (CheckBox c in _choices.Values.Where(c => !value || c.IsEnabled)) c.IsChecked = value; UpdateSummary(); }
+    private void UpdateSummary() { int n = _choices.Values.Count(x => x.IsChecked && x.IsEnabled);
         _summary.Text = n == 0 ? AppLanguage.Text("No exercises selected", true)
             : $"{n} {AppLanguage.Text("exercises selected", true)}"; }
     private static Button MiniButton(string text) => new() { Text = text, FontSize = 12,

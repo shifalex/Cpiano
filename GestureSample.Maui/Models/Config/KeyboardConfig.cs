@@ -427,6 +427,8 @@ namespace GestureSample.Maui
         ThroughTenParts = 1 << 23,
         RaiseBothEqually = 1 << 24,
         RaiseAnchorOnly = 1 << 25,
+        Downsizing = LittleSmaller | MuchSmaller | DecreaseLowerByOne | DecreaseUpperByOne |
+                     SubtrahendOneStepSmaller | LessThanHalf | HalfOfHalf | SplitJump,
         Default = Associativity | FlipAdditionSubtraction | Difference | Split | Half |
                   MoreThanHalf | LessThanHalf |
                   ThroughTenParts |
@@ -514,6 +516,7 @@ namespace GestureSample.Maui
         public bool ReadTwoHandCombinationInstructionAloud { get; set; } = true;
         public bool MemorizeBothTwoHandStates { get; set; } = true;
         public bool IsEasyTwoHandCombinationStage { get; set; }
+        public bool AllowEasyGripDownsizing { get; set; } = false;
         public GripAnchorHand TwoHandCombinationAnchorHand { get; set; } = GripAnchorHand.Left;
         public bool KeepLeftHandAtBottom { get; set; }
         // Legacy property name retained for saved settings. Controls first-state-only

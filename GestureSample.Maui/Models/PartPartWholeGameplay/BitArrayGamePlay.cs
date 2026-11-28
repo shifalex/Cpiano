@@ -1910,15 +1910,22 @@ namespace GestureSample.Maui.Models
 
         }
 
+        private int MaximumGripInterval => GripDistanceLimit.Resolve(
+            Config.KeyboardConfig.Rows, Config.KeyboardConfig.PrecisionPinchMaxInterval,
+            Config.KeyboardConfig.SupportsGripChildAssistance &&
+                GestureSample.Maui.Handlers.GripChildPreferences.LimitGripDistance,
+            GestureSample.Maui.Handlers.GripChildPreferences.MaximumGripDistance);
+
+        private bool FitsGripDistance(bool[]? bits) =>
+            Config.KeyboardConfig?.SupportsGripChildAssistance != true ||
+            GripDistanceLimit.Fits(bits, Config.KeyboardConfig.KeysInRow, MaximumGripInterval);
+
         private bool[] GenerateTwoKeyPinch(Random random, int start, int end)
         {
             bool[] pinch = new bool[BitArrayQuestion.Length];
             if (Config.KeyboardConfig?.IsVerticalPrecisionPinchExercise == true)
             {
-                int maxInterval = Math.Clamp(
-                    Config.KeyboardConfig.PrecisionPinchMaxInterval,
-                    1,
-                    Math.Max(1, Config.KeyboardConfig.Rows - 1));
+                int maxInterval = MaximumGripInterval;
                 if (Config.KeyboardConfig.SupportsGripChildAssistance &&
                     GestureSample.Maui.Handlers.GripChildPreferences.StartAtBottom)
                 {
@@ -2128,9 +2135,10 @@ namespace GestureSample.Maui.Models
             const int sharedLowerPercent = 15;
             int rows = Math.Max(3, Config.KeyboardConfig.Rows);
             int columns = Math.Max(2, Config.KeyboardConfig.KeysInRow);
-            int maximumSpan = Math.Clamp(maxInterval, 2, rows - 2);
-            int span = random.Next(2, maximumSpan + 1);
+            int maximumSpan = Math.Clamp(maxInterval, 1, rows - 2);
+            int span = random.Next(Math.Min(2, maximumSpan), maximumSpan + 1);
             int variant = random.Next(100);
+            if (maximumSpan == 1) variant = 0;
 
             int leftLower;
             int leftUpper;
@@ -2337,6 +2345,12 @@ namespace GestureSample.Maui.Models
 
         private void ResolveQuestionSource(Random r, ExercisePlanStep? step)
         {
+            // A lower live limit must also invalidate grips carried over from an earlier question.
+            if (!FitsGripDistance(_prevBitArrayQuestion) || !FitsGripDistance(_prevBitArrayAnswer))
+            {
+                _prevBitArrayQuestion = null;
+                _prevBitArrayAnswer = null;
+            }
             if (CurrentOperation == Operation.ExclusiveOr && _nextXorQuestion is { } saved)
             {
                 _nextXorQuestion = null;
@@ -2434,7 +2448,7 @@ namespace GestureSample.Maui.Models
                 {
                     if (candidateLower < 0 || candidateUpper >= rows ||
                         candidateLower >= candidateUpper ||
-                        candidateUpper - candidateLower > Config.KeyboardConfig.PrecisionPinchMaxInterval)
+                        candidateUpper - candidateLower > MaximumGripInterval || !FitsGripDistance(source))
                         return;
 
                     bool otherHandTouchesBottom = Enumerable.Range(0, Math.Min(2, columns))
@@ -2553,6 +2567,10 @@ namespace GestureSample.Maui.Models
 
         private int? _preferredCombinationLeftSize;
 
+        private bool AllowsEasyGripTransition(bool[] first, bool[] second) =>
+            !Config.KeyboardConfig.IsEasyTwoHandCombinationStage || Config.KeyboardConfig.AllowEasyGripDownsizing ||
+            GripDistanceLimit.DoesNotShrink(first, second, Config.KeyboardConfig.KeysInRow);
+
         private (bool[] First, bool[] Second) GenerateTwoHandCombinationPair(Random random,
             int preferenceAttempt = 0, TwoHandCombinationOptions? preferredKind = null)
         {
@@ -2565,7 +2583,8 @@ namespace GestureSample.Maui.Models
                 _pendingHalfDerivedSecond = null;
                 _twoHandCombinationKind = _pendingHalfDerivedKind;
                 _twoHandCombinationOutsideFirst = _pendingHalfDerivedOutsideFirst;
-                return (firstPending, secondPending);
+                if (AllowsEasyGripTransition(firstPending, secondPending))
+                    return (firstPending, secondPending);
             }
             // Do not generate the two "gap" families (2 and 7). In those
             // combinations one hand starts above the other hand's endpoint with
@@ -2600,6 +2619,9 @@ namespace GestureSample.Maui.Models
             };
             TwoHandCombinationOptions enabled = Config.KeyboardConfig.TwoHandCombinationOptions;
             bool easy = Config.KeyboardConfig.IsEasyTwoHandCombinationStage;
+            bool allowDownsizing = !easy || Config.KeyboardConfig.AllowEasyGripDownsizing;
+            if (!allowDownsizing)
+                enabled &= ~TwoHandCombinationOptions.Downsizing;
             bool oneStepIntro = EasyGripIntro.Applies(easy, _questionNumber);
             if (easy)
             {
@@ -2607,8 +2629,8 @@ namespace GestureSample.Maui.Models
                 // Generate the first four questions using single-step comparisons.
                 if (oneStepIntro)
                 {
-                    const TwoHandCombinationOptions introductoryOptions =
-                        TwoHandCombinationOptions.LittleSmaller | TwoHandCombinationOptions.LittleBigger;
+                    TwoHandCombinationOptions introductoryOptions = TwoHandCombinationOptions.LittleBigger |
+                        (allowDownsizing ? TwoHandCombinationOptions.LittleSmaller : TwoHandCombinationOptions.None);
                     enabled &= introductoryOptions;
                     if (enabled == TwoHandCombinationOptions.None)
                         enabled = introductoryOptions;
@@ -2621,7 +2643,8 @@ namespace GestureSample.Maui.Models
             var allowedCombinations = allCombinations.Where(item => enabled.HasFlag(item.Option)).ToArray();
             if (allowedCombinations.Length == 0)
                 allowedCombinations = allCombinations.Where(item =>
-                    (easy ? TwoHandCombinationOptions.Easy : TwoHandCombinationOptions.Hard).HasFlag(item.Option)).ToArray();
+                    (easy ? TwoHandCombinationOptions.Easy : TwoHandCombinationOptions.Hard).HasFlag(item.Option) &&
+                    (allowDownsizing || (item.Option & TwoHandCombinationOptions.Downsizing) == 0)).ToArray();
             bool startBothAtBottom = easy && (_questionNumber <= 1 || random.Next(4) != 0);
             if (startBothAtBottom)
             {
@@ -2808,6 +2831,7 @@ namespace GestureSample.Maui.Models
                     // The same part moves across the whole's upper edge; its size
                     // must fit both inside the whole and above it on this keyboard.
                     int partLength = random.Next(2, Math.Min(3, rows - 5) + 1);
+                    if (!allowDownsizing) partLength = 2;
                     int insideBoundary = 5 - partLength;
                     int outsideTop = fiveTop + partLength;
                     var wholeAndLower = (Left: (Lower: 0, Upper: fiveTop),
@@ -2817,7 +2841,7 @@ namespace GestureSample.Maui.Models
                     var wholeAndOutside = (Left: (Lower: 0, Upper: fiveTop),
                                            Right: (Lower: 5, Upper: outsideTop));
 
-                    if (random.Next(2) == 0)
+                    if (allowDownsizing && random.Next(2) == 0)
                     {
                         // Addition: complementary parts, then move the upper part
                         // outside while the other hand keeps holding the whole.
@@ -2867,8 +2891,13 @@ namespace GestureSample.Maui.Models
                 return GenerateTwoHandCombinationPair(random, preferenceAttempt, preferredKind);
             }
 
-            if (startBothAtBottom && first.Right.Lower != 0 && second.Right.Lower == 0 &&
+            if (linkedTarget == null && startBothAtBottom && first.Right.Lower != 0 && second.Right.Lower == 0 &&
                 second.Left.Lower == 0)
+                (first, second) = (second, first);
+
+            if (!allowDownsizing &&
+                (second.Left.Upper - second.Left.Lower < first.Left.Upper - first.Left.Lower ||
+                 second.Right.Upper - second.Right.Lower < first.Right.Upper - first.Right.Lower))
                 (first, second) = (second, first);
 
             // Stage 5.1 normally begins at the physical bottom so its intervals have
@@ -3383,6 +3412,7 @@ namespace GestureSample.Maui.Models
                 }
             }
 
+            candidates = candidates.Where(FitsGripDistance).ToList();
             if (candidates.Count > 0)
                 BitArrayQuestion = candidates[random.Next(candidates.Count)];
             whichHand = GetPrecisionSideActiveIndices(leftSide: true).Length > 0
@@ -5208,6 +5238,9 @@ namespace GestureSample.Maui.Models
                 _sequenceMemorizeFirstPinch == null ||
                 _sequenceMemorizeSecondPinch == null)
                 return null;
+
+            if (!AllowsEasyGripTransition(_sequenceMemorizeFirstPinch, candidate))
+                return false;
 
             FreeSizeGripRule? rule = _twoHandCombinationKind switch
             {

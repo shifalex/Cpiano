@@ -4673,7 +4673,8 @@ namespace GestureSample.Views.Tests
             bool askOnlyTarget,
             TwoHandMagnitudeVocabularyMode magnitudeVocabularyMode,
             bool memorizeBoth = true,
-            bool keepLeftAtBottom = false, GripAnchorHand? anchorHand = null)
+            bool keepLeftAtBottom = false, GripAnchorHand? anchorHand = null,
+            bool allowDownsizing = false)
         {
             _pendingTwoHandCombinationSettings = () =>
             {
@@ -4683,6 +4684,7 @@ namespace GestureSample.Views.Tests
                 keyboard.RandomizeTwoHandCombinationSizes = randomizeSizes;
                 keyboard.PrecisionPinchMemorizeDelaySeconds = Math.Clamp(memorizeSeconds, 1, 10);
                 keyboard.KeepLeftHandAtBottom = keepLeftAtBottom;
+                keyboard.AllowEasyGripDownsizing = allowDownsizing;
                 keyboard.TwoHandCombinationAnchorHand = anchorHand ?? GripAnchorHand.Left;
                 keyboard.ReadTwoHandCombinationInstructionAloud = readInstructionAloud;
                 keyboard.AskOnlyTwoHandCombinationTarget = askOnlyTarget;

@@ -42,6 +42,11 @@ foreach (string direction in new[] { "UP", "DOWN" })
             Check(!Regex.IsMatch(AppLanguage.Translate($"MOVE SHARED BOUNDARY {direction}{amount}", language), "[A-Z]"), "Dynamic instruction translation");
 Check(AppLanguage.Translate("USER SETTINGS (Alex)", InterfaceLanguage.Russian).EndsWith(" (Alex)"), "User name preserved");
 Check(AppLanguage.Translate("5+2 ↔ 6+2", InterfaceLanguage.Hebrew) == "5+2 ↔ 6+2", "Mathematical notation preserved");
+foreach (string setting in new[] { "Limit maximum grip distance", "Maximum grip distance",
+    "The distance between each hand's two fingers. Applies to the next grip exercise.",
+    "Allow downsizing", "Include changes that make a grip smaller." })
+    foreach (var language in new[] { InterfaceLanguage.Hebrew, InterfaceLanguage.Russian })
+        Check(AppLanguage.Translate(setting, language) != setting, "Grip setting is translated: " + setting);
 var label = new Label();
 label.SetValue(Label.TextProperty, "Gripping");
 AppLanguage.LocalizeSettings(label, false);
