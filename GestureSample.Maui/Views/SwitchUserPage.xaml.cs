@@ -85,6 +85,11 @@ namespace GestureSample.Maui.Views
             await Navigation.PushAsync(new CreateUserPage(firstUser: false));
         }
 
+        private async void OnMoreActivitiesClicked(object sender, EventArgs e)
+        {
+            await Navigation.PushAsync(new MainPage("More activities", null));
+        }
+
         private void ConfigureNumericInputPicker()
         {
             NumericInputPicker.ItemsSource = new[]

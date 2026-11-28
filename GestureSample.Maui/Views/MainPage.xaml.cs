@@ -17,6 +17,8 @@ namespace GestureSample.Views
         // Configure the menu here. These flags apply to the entire navigation tree.
         public static AppMode Mode { get; set; } = AppMode.Combined;
         public static bool AllowTest { get; set; } = true;
+        // Experimental artwork/palette; false restores the previous glyphs and colors.
+        public static bool UseExperimentalMenuArtwork { get; set; } = true;
 
         private readonly string _menuKey;
         private ScrollView? _grippingScroll;
@@ -33,20 +35,24 @@ namespace GestureSample.Views
         {
 
 
-			// main page
-            new PageConfig(null, "Arrows on Keyboard", null, true),
+            // Stable route keys are separate from the captions shown to learners.
+            new PageConfig(null, "&& ||", null),
+            new PageConfig(null, "Gripping", null),
+            new PageConfig(null, "Number", null),
+            new PageConfig(null, "Arrows on Keyboard", null),
+            new PageConfig(null, "Weighted Keyboard", null),
             new PageConfig(null, "+ -", null),
             new PageConfig(null, "X : ", null),
-            new PageConfig(null, "Weighted Keyboard", null, true),
             new PageConfig(null, "+-X:- mixed advanced ", null),
-            new PageConfig(null, "&& ||", null, true),
-            new PageConfig(null, "Gripping", null),
             new PageConfig(null, "Data", null),
 
             new PageConfig(null, GetUserSettingsTitle(), () => new SwitchUserPage { BindingContext = new ViewModels.MarksViewModel() }),
 
-            new PageConfig(null, "Tutorial", null, true),
-            new PageConfig(null, "Custom stages", null),
+            new PageConfig("Number", "Quantity", () => NumberPracticePage.Create(partition: false)),
+            new PageConfig("Number", "Partition with history", () => NumberPracticePage.Create(partition: true)),
+
+            new PageConfig("More activities", "Tutorial", null, true),
+            new PageConfig("More activities", "Custom stages", null),
 
             new PageConfig("Custom stages", "PPW Stage Builder", () => new CustomStageEditorPage(GestureSample.Maui.Models.CustomStages.CustomStageKind.PPWScheme)),
             new PageConfig("Custom stages", "Weighted Keyboard Stage Builder", () => new CustomStageEditorPage(GestureSample.Maui.Models.CustomStages.CustomStageKind.WeightedKeyboard)),
@@ -86,8 +92,8 @@ namespace GestureSample.Views
             //OLD MENU
             //
             //
-            new PageConfig(null, "new Keyboard", null),
-            new PageConfig(null, "new Number", null),
+            new PageConfig("More activities", "new Keyboard", null),
+            new PageConfig("More activities", "new Number", null),
            // new PageConfig(null, "Bits", null),
 
 
@@ -2267,7 +2273,8 @@ namespace GestureSample.Views
             TwoHandMagnitudeVocabularyMode magnitudeVocabularyMode = TwoHandMagnitudeVocabularyMode.Intuitive,
             bool memorizeBoth = true,
             bool easyStage = false,
-            bool keepLeftAtBottom = false, GripAnchorHand? anchorHand = null)
+            bool keepLeftAtBottom = false, GripAnchorHand? anchorHand = null,
+            bool allowDownsizing = false)
         {
             GameConfig config = CreatePrecisionCopyConfig(
                 easyStage ? "Remember grip changes — Easy" : "Remember grip changes — Hard",
@@ -2279,6 +2286,7 @@ namespace GestureSample.Views
                 : Math.Clamp(rows, 7, 12);
             config.KeyboardConfig.PrecisionPinchMemorizeDelaySeconds = Math.Clamp(memorizeSeconds, 1, 10);
             config.KeyboardConfig.IsEasyTwoHandCombinationStage = easyStage;
+            config.KeyboardConfig.AllowEasyGripDownsizing = allowDownsizing;
             config.KeyboardConfig.KeepLeftHandAtBottom = keepLeftAtBottom;
                 config.KeyboardConfig.TwoHandCombinationAnchorHand = anchorHand ?? GripAnchorHand.Left;
             config.KeyboardConfig.SecondsPressingToAnswer = 1;
@@ -2365,7 +2373,7 @@ namespace GestureSample.Views
 
             Title = title;
             IEnumerable<PageConfig> resolvedContents =
-                contents ?? AllPages.Where(pc => pc.Parent == null && (_screenSize>=1100 || !pc.IsLargeScreenOnly));
+                contents ?? AllPages.Where(pc => pc.Parent == (title == "Control Categories" ? null : title));
             List<PageConfig> materializedContents = resolvedContents.Where(IsMenuItemVisible).ToList();
             if (string.Equals(title, "One operation", StringComparison.OrdinalIgnoreCase))
                 ReorderOneOperationMenu(materializedContents);
@@ -2589,7 +2597,12 @@ namespace GestureSample.Views
 
             string category = item.Parent ?? item.Title;
             while (AllPages.FirstOrDefault(page => page.Title == category && page.Parent != null) is PageConfig parent)
+            {
+                if (parent.Parent == "More activities") break;
                 category = parent.Parent;
+            }
+
+            if (category == "Data" || item.IsUserSettings) return true;
 
             bool isPpw = category is "+ -" or "X : " or "+-X:- mixed advanced " or "new Number"
                 || item.Title == "Show Personal Record";
@@ -2681,7 +2694,7 @@ namespace GestureSample.Views
             if (_displayLanguage == language) return;
             _displayLanguage = language;
 
-            Title = AppLanguage.Translate(_menuKey == "One operation" ? "Logic" : _menuKey, language);
+            Title = AppLanguage.Translate(MenuCaption(_menuKey), language);
             MenuSubtitleLabel.Text = AppLanguage.Translate(
                 gripping ? "Choose a gripping activity" : "Choose an activity to begin", language);
             FlowDirection = language == InterfaceLanguage.Hebrew
@@ -2782,6 +2795,16 @@ namespace GestureSample.Views
 
         #region class PageConfig
 
+        private static string MenuCaption(string key) => key switch
+        {
+            "&& ||" or "One operation" => "Logic & Patterns",
+            "Arrows on Keyboard" => "Arrow",
+            "+ -" => "+ −",
+            "X : " => "× ÷",
+            "+-X:- mixed advanced " => "+ − × ÷ Mixed",
+            _ => key
+        };
+
         public class PageConfig : INotifyPropertyChanged
         {
             public string Parent { get; }
@@ -2799,7 +2822,9 @@ namespace GestureSample.Views
                     OnPropertyChanged(nameof(DisplayTitle));
                     OnPropertyChanged(nameof(IconGlyph));
                     OnPropertyChanged(nameof(IconBackground));
-                    OnPropertyChanged(nameof(IsArrowCategory));
+                    OnPropertyChanged(nameof(RowBackground));
+                    OnPropertyChanged(nameof(HasCategoryIcon));
+                    OnPropertyChanged(nameof(CategoryIcon));
                     OnPropertyChanged(nameof(HasGlyphIcon));
                 }
             }
@@ -2810,11 +2835,30 @@ namespace GestureSample.Views
 
             public bool IsLargeScreenOnly { get; }
             public bool IsTest { get; }
-            public bool IsArrowCategory => Title == "Arrows on Keyboard";
-            public bool HasGlyphIcon => !IsArrowCategory;
-            public Microsoft.Maui.Graphics.IDrawable ArrowCategoryIcon { get; } = new ArrowMenuIconDrawable("First ->");
+            public bool HasCategoryIcon => Title is "Arrows on Keyboard" or "&& ||" or "Gripping"
+                or "Number" or "Quantity" or "Partition with history"
+                or "Weighted Keyboard" || IsUserSettings ||
+                (UseExperimentalMenuArtwork && Title is "Data" or "+ -" or "X : " or "+-X:- mixed advanced ");
+            public bool HasGlyphIcon => !HasCategoryIcon;
+            public Microsoft.Maui.Graphics.IDrawable? CategoryIcon => Title switch
+            {
+                "Arrows on Keyboard" => new ArrowMenuIconDrawable("First ->"),
+                "&& ||" => new ActivityMenuIconDrawable(ActivityMenuIcon.Logic),
+                "Gripping" => new GrippingMenuIconDrawable(GrippingMenuIcon.HandOverKeyboard),
+                "Number" or "Quantity" => new ActivityMenuIconDrawable(ActivityMenuIcon.Number),
+                "Partition with history" => new ActivityMenuIconDrawable(ActivityMenuIcon.Partition),
+                "Weighted Keyboard" => new ActivityMenuIconDrawable(ActivityMenuIcon.WeightedKeyboard),
+                "Data" when UseExperimentalMenuArtwork => new ActivityMenuIconDrawable(ActivityMenuIcon.Data),
+                "+ -" when UseExperimentalMenuArtwork => new ActivityMenuIconDrawable(ActivityMenuIcon.AddSubtract),
+                "X : " when UseExperimentalMenuArtwork => new ActivityMenuIconDrawable(ActivityMenuIcon.MultiplyDivide),
+                "+-X:- mixed advanced " when UseExperimentalMenuArtwork => new ActivityMenuIconDrawable(ActivityMenuIcon.Mixed),
+                _ when IsUserSettings => new ActivityMenuIconDrawable(UseExperimentalMenuArtwork ? ActivityMenuIcon.Settings : ActivityMenuIcon.LegacySettings),
+                _ => null
+            };
             //public bool HasTutorial => Parent == "One operation" && PageConstructor != null;
-            public string DisplayTitle => AppLanguage.Text(Title, Parent == "Gripping");
+            public string DisplayTitle => IsUserSettings
+                ? AppLanguage.Text("User Settings") + Title["USER SETTINGS".Length..]
+                : AppLanguage.Text(MenuCaption(Title), Parent == "Gripping");
             public void RefreshDisplayTitle() => OnPropertyChanged(nameof(DisplayTitle));
             public string IconGlyph => Title switch
             {
@@ -2824,6 +2868,8 @@ namespace GestureSample.Views
                 "Weighted Keyboard" => "♬",
                 "+-X:- mixed advanced " => "∑",
                 "&& ||" => "∧",
+                "Number" => "123",
+                "Gripping" => "✋",
                 "Data" => "▥",
                 "Tutorial" => "★",
                 "Custom stages" => "◇",
@@ -2831,7 +2877,26 @@ namespace GestureSample.Views
                 _ => Parent is null ? "○" : "›"
             };
 
-            public string IconBackground => Title switch
+            private string ColorCategory => Parent ?? Title;
+            public string RowBackground => !UseExperimentalMenuArtwork ? "#FFFFFF" : ColorCategory switch
+            {
+                "&& ||" or "Gripping" or "Number" or "Arrows on Keyboard" or "Weighted Keyboard" => "#F2F6FD",
+                "+ -" or "X : " or "+-X:- mixed advanced " => "#FFF6EF",
+                "Data" => "#EFF8F5",
+                _ when IsUserSettings => "#F5F1FC",
+                _ => "#FFFFFF"
+            };
+            public string IconBackground => !UseExperimentalMenuArtwork ? LegacyIconBackground : ColorCategory switch
+            {
+                "&& ||" or "Gripping" or "Number" or "Arrows on Keyboard" or "Weighted Keyboard" => "#3167B3",
+                "+ -" => "#AD6338",
+                "X : " => "#A24F58",
+                "+-X:- mixed advanced " => "#975579",
+                "Data" => "#287A68",
+                _ when IsUserSettings => "#75629E",
+                _ => LegacyIconBackground
+            };
+            public string LegacyIconBackground => Title switch
             {
                 "Data" => "#40BFA3",
                 "Tutorial" => "#F0A640",

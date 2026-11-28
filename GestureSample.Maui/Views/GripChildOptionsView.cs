@@ -22,6 +22,7 @@ public sealed class GripChildOptionsView : VerticalStackLayout
                     FontSize = 13, TextColor = Colors.White.WithAlpha(.78f) }
             }}
         });
+        AddDistanceLimit();
         Add("Show our grip hand when tapping ?", "GripChildHandTutorial", GripChildPreferences.HandTutorial, v => GripChildPreferences.HandTutorial = v);
         Add("Always start at the bottom", "GripChildBottom", GripChildPreferences.StartAtBottom, v => GripChildPreferences.StartAtBottom = v);
         Add("Color pressed keys: green for correct, red for retry", "GripChildColors", GripChildPreferences.ColorFeedback, v => GripChildPreferences.ColorFeedback = v);
@@ -30,6 +31,32 @@ public sealed class GripChildOptionsView : VerticalStackLayout
         Add("Hold the correct grip to answer", "GripChildRequireHold", GripChildPreferences.RequireHold, v => GripChildPreferences.RequireHold = v);
     }
     private static string T(string text) => AppLanguage.Text(text, true);
+    private void AddDistanceLimit()
+    {
+        var distance = new Slider { Minimum = 1, Maximum = 11, Value = GripChildPreferences.MaximumGripDistance,
+            AutomationId = "MaximumGripDistance", MinimumTrackColor = Accent, ThumbColor = Accent,
+            IsEnabled = GripChildPreferences.LimitGripDistance };
+        var distanceLabel = new Label { Text = $"{GripChildPreferences.MaximumGripDistance} {T("rows")}",
+            TextColor = Accent, FontAttributes = FontAttributes.Bold };
+        Add("Limit maximum grip distance", "LimitGripDistance", GripChildPreferences.LimitGripDistance, enabled =>
+        {
+            GripChildPreferences.LimitGripDistance = enabled;
+            distance.IsEnabled = enabled;
+        });
+        distance.ValueChanged += (_, e) =>
+        {
+            int value = (int)Math.Round(e.NewValue);
+            GripChildPreferences.MaximumGripDistance = value;
+            distanceLabel.Text = $"{value} {T("rows")}";
+        };
+        Children.Add(new VerticalStackLayout { Spacing = 4, Children =
+        {
+            new Label { Text = T("Maximum grip distance"), TextColor = Ink, FontAttributes = FontAttributes.Bold },
+            distanceLabel, distance,
+            new Label { Text = T("The distance between each hand's two fingers. Applies to the next grip exercise."),
+                FontSize = 12, TextColor = Ink.WithAlpha(.62f) }
+        }});
+    }
     private void Add(string text, string id, bool value, Action<bool> save)
     {
         var toggle = new Switch { IsToggled = value, AutomationId = id,

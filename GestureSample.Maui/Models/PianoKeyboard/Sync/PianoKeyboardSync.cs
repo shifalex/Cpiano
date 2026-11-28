@@ -8,6 +8,7 @@ namespace GestureSample.Maui.Models
         protected int _seconds_pressed = 0;
         private int _secondsPressingToAnswerSetting;
         private int _secondsToAnswer;
+        private int _numberPracticeInputQuestion = -1;
         protected virtual bool IS_WHOLE_TIMER => _secondsPressingToAnswerSetting < 0;
         private bool RequiresGripHold => _pianoConfig.SupportsGripChildAssistance &&
             GestureSample.Maui.Handlers.GripChildPreferences.RequireHold;
@@ -68,7 +69,9 @@ namespace GestureSample.Maui.Models
 
         protected virtual bool HasActiveTimedAnswer()
         {
-            return !IsAnswerInputBlocked && !IsQuestionPreviewPending && AnyPressed() && !IsGripPracticeStartingCopy() &&
+            return !IsAnswerInputBlocked && !IsQuestionPreviewPending && AnyPressed() &&
+                (_gamePlay.Config.NumberPractice == null || _numberPracticeInputQuestion == _gamePlay._questionNumber) &&
+                !IsGripPracticeStartingCopy() &&
                 !(_pianoConfig.IsTwoHandCombinationMemorize && _pianoConfig.MemorizeBothTwoHandStates &&
                   _gamePlay is BitArrayGamePlay sequence && sequence.IsSequenceMemorizeFirstResponse());
         }
@@ -633,6 +636,7 @@ namespace GestureSample.Maui.Models
 
         protected override bool InnerKeyDown(MR.Gestures.Button sender)
         {
+            _numberPracticeInputQuestion = _gamePlay._questionNumber;
             int keyIndex = Convert.ToInt32(sender.CommandParameter) - 1;
 
             if (_pianoConfig.IsMulticolor)
