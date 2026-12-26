@@ -38,19 +38,19 @@
 		<AssemblyName>GestureSample</AssemblyName>
 	</PropertyGroup>
 
-	<UsingTask TaskName="RoslynCodeTaskFactory"
-			   AssemblyFile="$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v16.0\CodeTaskFactory\Microsoft.Build.Tasks.CodeTaskFactory.dll" />
+	<UsingTask TaskName="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v16.0\CodeTaskFactory\Microsoft.Build.Tasks.CodeTaskFactory.dll" />
 
 	<!-- iOS development signing -->
 	<PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-ios'">
 		<ProvisioningType>automatic</ProvisioningType>
-		<!-- Leave CodesignKey and CodesignProvision unset so the build can select
-		     a matching installed identity/profile on the current build host.
-		     Local.Build.props or command-line properties can select explicit ones. -->
+		<!-- Leave CodesignProvision unset so automatic provisioning can select
+		     a matching profile for the currently selected device. -->
 
 		<!-- Do not generate an IPA locally -->
 		<BuildIpa>false</BuildIpa>
 		<ArchiveOnBuild>false</ArchiveOnBuild>
+		<CodesignKey>Apple Development: Created via API (8LC2PPNR53)</CodesignKey>
+		<CodesignProvision>VS: com.companyname.gesturesample.maui Development</CodesignProvision>
 	</PropertyGroup>
 
 	<!-- iOS Debug -->
@@ -79,27 +79,20 @@
 
 	<!-- MAUI Resources -->
 	<ItemGroup>
-		<MauiIcon Include="Resources\AppIcon\appicon.svg"
-				  ForegroundFile="Resources\AppIcon\appiconfg.svg"
-				  Color="#3167E3" />
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#3167E3" />
 
-		<MauiSplashScreen Include="Resources\Splash\splash.svg"
-						  Color="#F7F8FC"
-						  BaseSize="160,160" />
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#F7F8FC" BaseSize="160,160" />
 
 		<MauiImage Include="Resources\Images\*" />
-		<MauiImage Update="Resources\Images\dotnet_bot.svg"
-				   BaseSize="168,208" />
+		<MauiImage Update="Resources\Images\dotnet_bot.svg" BaseSize="168,208" />
 
 		<MauiFont Include="Resources\Fonts\*" />
 
-		<MauiAsset Include="Resources\Raw\**"
-				   LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup Condition="Exists('supabase.local.json')">
-		<EmbeddedResource Include="supabase.local.json"
-						  LogicalName="supabase.local.json" />
+		<EmbeddedResource Include="supabase.local.json" LogicalName="supabase.local.json" />
 	</ItemGroup>
 
 	<!-- Excluded source files -->
@@ -160,12 +153,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Update="Microsoft.Extensions.DependencyInjection"
-						  Version="8.0.0" />
+		<PackageReference Update="Microsoft.Extensions.DependencyInjection" Version="8.0.0" />
 	</ItemGroup>
 
 	<!-- Optional local-only settings -->
-	<Import Project="Local.Build.props"
-			Condition="Exists('Local.Build.props')" />
+	<Import Project="Local.Build.props" Condition="Exists('Local.Build.props')" />
 
 </Project>

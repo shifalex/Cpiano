@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Plugin.Maui.Audio" Version="3.1.1" />
+    <Compile Include="../../Models/PianoKeyboard/Core/GripPentatonicScale.cs" Link="GripPentatonicScale.cs" />
+    <Compile Include="../../Models/PianoKeyboard/Services/GripSoundPlayer.cs" Link="GripSoundPlayer.cs" />
+    <Compile Include="../../Models/PianoKeyboard/Core/GripInputGate.cs" Link="GripInputGate.cs" />
+    <Compile Include="../../Models/PianoKeyboard/Core/PrecisionGlideMoves.cs" Link="PrecisionGlideMoves.cs" />
+  </ItemGroup>
+</Project>

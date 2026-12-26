@@ -18,6 +18,7 @@ $sections = @(
     (Get-Section $gameplay 'private int MaximumGripInterval' 'private (int from, int length) ChooseFromAndLength'),
     (Get-Section $gameplay 'private bool TryTransformOneHandForCopyMemorize(' 'private void ResolveSequenceMemorizeQuestion('),
     (Get-Section $gameplay 'private int? _preferredCombinationLeftSize;' 'public bool ShouldAnimateTwoHandCombinationTransition()'),
+    (Get-Section $gameplay 'private string GetBothUpperActionText()' 'public string GetTwoHandTransformationActionText()'),
     (Get-Section $gameplay 'private static bool HasDisallowedTwoHandCombinationGap(' 'public bool IsSequenceMemorizeFirstResponse()'),
     (Get-Section $gameplay 'private void TransformPrecisionCopyQuestion(' 'private void RefreshPrecisionPinchesByChance('),
     (Get-Section $gameplay 'private int[] GetPrecisionSideActiveIndices(' 'private void GenerateGroupByColorExercise(')

@@ -89,10 +89,11 @@ public sealed class TwoHandCombinationSetupPage : ContentPage
             (TwoHandCombinationOptions.MuchSmaller, "⇘", "Much smaller", "Several rows"),
             (TwoHandCombinationOptions.LittleBigger, "↗", "A little bigger", "One row"),
             (TwoHandCombinationOptions.MuchBigger, "⇗", "Much bigger", "Several rows"));
-        if (!_easyStage)
-            AddGroup(body, "Raise the whole", current,
-                (TwoHandCombinationOptions.RaiseBothEqually, "⇈", "Raise both equally", "7−3 → 9−5: keep the difference"),
-                (TwoHandCombinationOptions.RaiseAnchorOnly, "↥", "Raise the anchor only", "7−3 → 9−3: keep the subtracted part's size"));
+        AddGroup(body, _easyStage ? "Change the whole" : "Raise the whole", current,
+            (TwoHandCombinationOptions.RaiseBothEqually, _easyStage ? "↕" : "⇈",
+                _easyStage ? "Move both upper fingers equally" : "Raise both equally",
+                _easyStage ? "5−2 ↔ 6−3; 2+?=5 ↔ 3+?=6" : "7−3 → 9−5: keep the difference"),
+            (TwoHandCombinationOptions.RaiseAnchorOnly, "↥", "Raise the anchor only", "7−3 → 9−3: keep the subtracted part's size"));
         body.Add(PracticeCard());
 
         Label warning = new() { Text = "Choose at least one exercise.", TextColor = Colors.Firebrick,

@@ -19,6 +19,9 @@ namespace GestureSample.Maui.Models
             _players.Clear();
         }
 
+        public GripSoundPlayer CreateGripSoundPlayer() => new(
+            stream => _audioManager.CreatePlayer(stream), FileSystem.OpenAppPackageFileAsync);
+
         /// <summary>
         /// Plays the spoken number 1–10 from an embedded audio file.
         /// Files should be named "1.m4a", "2.m4a", etc. in Resources/Raw/EN.

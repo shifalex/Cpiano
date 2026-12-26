@@ -11,6 +11,7 @@ namespace GestureSample.Maui.Models
     {
 
         protected readonly SoundService _soundService;
+        private readonly GripSoundPlayer? _gripSounds;
 
         protected override int heading_height { get; set; } = 55;
         public bool[] initColors ;
@@ -52,6 +53,7 @@ namespace GestureSample.Maui.Models
 
         private void ClearPrecisionGlides()
         {
+            _gripSounds?.StopAll();
             _glidingPrecisionKeys.Clear();
             _glideMotion.Clear();
             _pendingPrecisionTargets.Clear();
@@ -253,6 +255,9 @@ After:
         {
 
             _soundService =  ServiceHelper.GetService<SoundService>();
+            if (pianoConfig.IsVerticalPrecisionPinchExercise)
+                _gripSounds = _soundService?.CreateGripSoundPlayer();
+            Unloaded += (_, _) => _gripSounds?.StopAll();
             _soundService.Mode = pianoConfig.IsVoice?2:1;//TODO:make an enum
             _keyEventRepository = ServiceHelper.GetService<KeyEventRepository>();
             _keyboardQuestionRepository = ServiceHelper.GetService<KeyboardQuestionRepository>();
@@ -1054,6 +1059,8 @@ After:
                 btnKeys[move.From].BackgroundColor = COLOR_FREE;
                 _glidingPrecisionKeys[origins[move.Origin]] = btnKeys[move.To];
             }
+            // Start every moved contact before answer recognition can reset the keyboard.
+            Task[] sounds = moves.Select(move => PlayGripSoundAsync(move.Origin, move.To)).ToArray();
             // Queue every accepted transition before answer recognition can change questions.
             Task[] recordings = moves.Select(move => SaveStateAsync(4, move.To + 1,
                 move.To / Math.Max(1, _pianoConfig.KeysInRow), 0.5, 0.5,
@@ -1065,10 +1072,12 @@ After:
             EnsureAllKeyTextIsBlack();
             await OnKeyStateChangedAsync(isDown: true);
             await Task.WhenAll(recordings);
+            await Task.WhenAll(sounds);
         }
 
         private async Task CompletePrecisionGlideAsync(MR.Gestures.Button origin)
         {
+            _gripSounds?.Stop(Convert.ToInt32(origin.CommandParameter));
             _pendingPrecisionTargets.Remove(Convert.ToInt32(origin.CommandParameter));
             _glideMotion.End(Convert.ToInt32(origin.CommandParameter));
             // A question transition clears the glide map while fingers may still
@@ -1221,7 +1230,10 @@ After:
                 _glideMotion.Begin(Convert.ToInt32(pressedKey.CommandParameter), start.X, start.Y);
             }
 
+            var soundKey = (MR.Gestures.Button)e.Sender;
+            Task sound = PlayGripSoundAsync(Convert.ToInt32(soundKey.CommandParameter), Array.IndexOf(btnKeys, soundKey));
             await OnKey(e, true);
+            await sound;
 
             if (Config.IsNumberVoice || Config.IsVoice)
             {
@@ -1247,6 +1259,7 @@ After:
 
             // A cancelled MR callback can hand the contact to the native pan.
             // Keep it registered until that pan (or a real Up) releases the key.
+            _gripSounds?.Stop(Convert.ToInt32(origin.CommandParameter));
             _pendingPrecisionTargets.Remove(Convert.ToInt32(releasedKey.CommandParameter));
             _glideMotion.End(Convert.ToInt32(releasedKey.CommandParameter));
             if (GripGate != null && !GripGate.Release(Convert.ToInt32(releasedKey.CommandParameter)))
@@ -1420,6 +1433,10 @@ After:
         }
 
         protected virtual Task OnKeyStateChangedAsync(bool isDown) => Task.CompletedTask;
+
+        private Task PlayGripSoundAsync(int contactId, int keyIndex) =>
+            (IsEnabled ? _gripSounds?.PlayAsync(contactId, keyIndex, _pianoConfig.Rows, _pianoConfig.KeysInRow) : null)
+                ?? Task.CompletedTask;
 
         protected virtual Task<bool> OnBeforeKeyUpAsync() => Task.FromResult(false);
     }

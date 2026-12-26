@@ -436,9 +436,9 @@ namespace GestureSample.Maui
                   IncreaseLowerByOne | DecreaseLowerByOne |
                   IncreaseUpperByOne | DecreaseUpperByOne,
         EasyExcluded = Commutativity | Associativity | ResizeLowerAttached | SplitJump |
-                       IncreaseLowerByOne | DecreaseLowerByOne,
+                       IncreaseLowerByOne | DecreaseLowerByOne | RaiseAnchorOnly,
         RelativeSize = LittleSmaller | MuchSmaller | LittleBigger | MuchBigger,
-        Easy = (Default | RelativeSize) & ~EasyExcluded,
+        Easy = (Default | RelativeSize | RaiseBothEqually) & ~EasyExcluded,
         Hard = Default | ResizeLowerAttached | RaiseBothEqually | RaiseAnchorOnly,
         All = Commutativity | Associativity | ResizeUpper | ResizeLowerAttached |
               FlipAdditionSubtraction | Difference | Split | SplitJump |

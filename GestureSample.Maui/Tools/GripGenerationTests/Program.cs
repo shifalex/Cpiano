@@ -23,6 +23,8 @@ internal partial class Generator
         Check(!GripChildPreferences.LimitGripDistance && GripChildPreferences.MaximumGripDistance == 4,
             "Maximum distance defaults to 4 and is off");
         Check(!new KeyboardConfig().AllowEasyGripDownsizing, "Downsizing defaults to off");
+        Check(TwoHandCombinationOptions.Easy.HasFlag(TwoHandCombinationOptions.RaiseBothEqually),
+            "Easy enables raising both upper fingers equally by default");
         var random = new Random(20261128);
         foreach (int rows in new[] { 5, 7, 8, 12 })
         foreach (bool twoHands in new[] { false, true })
@@ -80,11 +82,12 @@ internal partial class Generator
             keyboard.KeepLeftHandAtBottom = keepBottom;
             keyboard.RandomizeTwoHandCombinationSizes = vary;
             keyboard.TwoHandCombinationOptions = easy ? TwoHandCombinationOptions.Easy : TwoHandCombinationOptions.Hard;
-            bool sawShrink = false;
+            bool sawShrink = false, sawBothUpper = false;
             for (int question = 0; question < 300; question++)
             {
                 generator._questionNumber = question;
                 var pair = generator.GenerateTwoHandCombinationPair(random);
+                sawBothUpper |= generator._twoHandCombinationKind == TwoHandCombinationOptions.RaiseBothEqually;
                 foreach (var bits in new[] { pair.First, pair.Second })
                     Check(Enumerable.Range(0, 2).All(column => Enumerable.Range(0, rows).Count(row => bits[2 * row + column]) == 2),
                         "Each transformation has two distinct fingers per hand");
@@ -93,6 +96,7 @@ internal partial class Generator
                 Check(!easy || downsizing || !shrinks, "Unchecked Easy downsizing never shrinks either hand");
             }
             Check(easy && !downsizing || sawShrink, "Enabled downsizing and Hard practice retain shrinking questions");
+            Check(!easy || sawBothUpper, "Default Easy practice includes the both-upper option in its question mix");
             // Exercise live opt-out with a queued half-derived shrinking question.
             keyboard.IsEasyTwoHandCombinationStage = true;
             keyboard.AllowEasyGripDownsizing = true;
@@ -123,6 +127,60 @@ internal partial class Generator
                 Check(GripDistanceLimit.DoesNotShrink(pair.First, pair.Second, 2),
                     "Each individually selected Easy family respects downsizing opt-out: " + option);
             }
+        }
+        foreach (int rows in new[] { 7, 8, 12 })
+        foreach (bool vary in new[] { false, true })
+        foreach (bool keepBottom in new[] { false, true })
+        foreach (var anchor in Enum.GetValues<GripAnchorHand>())
+        foreach (bool downsizing in new[] { false, true })
+        {
+            var generator = new Generator();
+            var keyboard = generator.Config.KeyboardConfig;
+            keyboard.Rows = rows;
+            keyboard.KeysInRow = 2;
+            keyboard.IsEasyTwoHandCombinationStage = true;
+            keyboard.AllowEasyGripDownsizing = downsizing;
+            keyboard.TwoHandCombinationOptions = TwoHandCombinationOptions.RaiseBothEqually;
+            keyboard.RandomizeTwoHandCombinationSizes = vary;
+            keyboard.KeepLeftHandAtBottom = keepBottom;
+            keyboard.TwoHandCombinationAnchorHand = anchor;
+            generator._questionNumber = 4; // After the existing four introductory comparisons.
+            bool sawAddition = false, sawSubtraction = false;
+            bool sawUp = false, sawDown = false;
+            for (int sample = 0; sample < 100; sample++)
+            {
+                var pair = generator.GenerateTwoHandCombinationPair(random);
+                int[][] from = Enumerable.Range(0, 2).Select(column => Enumerable.Range(0, rows)
+                    .Where(row => pair.First[row * 2 + column]).ToArray()).ToArray();
+                int[][] to = Enumerable.Range(0, 2).Select(column => Enumerable.Range(0, rows)
+                    .Where(row => pair.Second[row * 2 + column]).ToArray()).ToArray();
+                Check(generator._twoHandCombinationKind == TwoHandCombinationOptions.RaiseBothEqually,
+                    "Selecting only the new Easy option generates that option");
+                Check(from.All(hand => hand.Length == 2) && to.All(hand => hand.Length == 2),
+                    "Both-upper changes keep two distinct fingers per hand");
+                Check(from[0][0] == to[0][0] && from[1][0] == to[1][0],
+                    "Both base fingers stay in place");
+                int movement = to[0][1] - from[0][1];
+                Check(movement != 0 && to[1][1] - from[1][1] == movement,
+                    "Only the upper fingers move, by the same signed distance");
+                Check(downsizing || movement > 0, "Downward movement respects Allow downsizing");
+                Check(generator.GetBothUpperActionText() == (movement < 0 ? "LOWER BOTH EQUALLY" : "RAISE BOTH EQUALLY"),
+                    "The instruction and narration match the generated direction");
+                sawUp |= movement > 0;
+                sawDown |= movement < 0;
+                int[] before = from.Select(hand => hand[1] - hand[0] + 1).ToArray();
+                int[] after = to.Select(hand => hand[1] - hand[0] + 1).ToArray();
+                Check(before[0] - before[1] == after[0] - after[1], "The missing complement/difference is preserved");
+                if (!vary)
+                    Check(before.Order().SequenceEqual(movement > 0 ? new[] { 2, 5 } : new[] { 3, 6 }) &&
+                        after.Order().SequenceEqual(movement > 0 ? new[] { 3, 6 } : new[] { 2, 5 }),
+                        "Fixed Easy examples include the exact forward and reverse subtraction/addition pairs");
+                sawAddition |= from[0][0] == from[1][0];
+                sawSubtraction |= from[0][1] == from[1][1];
+            }
+            Check(sawAddition && sawSubtraction, "Easy offers both bottom-aligned addition and top-aligned subtraction");
+            Check(sawUp && sawDown == downsizing,
+                $"Both directions follow downsizing: rows={rows}, vary={vary}, keepBottom={keepBottom}, anchor={anchor}, downsizing={downsizing}");
         }
         Console.WriteLine($"Passed {checks} grip settings and generated-exercise checks.");
     }

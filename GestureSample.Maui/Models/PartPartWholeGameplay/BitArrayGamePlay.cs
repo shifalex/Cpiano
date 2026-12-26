@@ -60,6 +60,7 @@ namespace GestureSample.Maui.Models
         private bool _twoHandCombinationBoundaryMovesUp;
         private int _twoHandCombinationMagnitude = 1;
         private bool _twoHandCombinationFlipToAddition;
+        private bool _twoHandCombinationUpperMovesDown;
         private bool[]? _pendingHalfDerivedFirst;
         private bool[]? _pendingHalfDerivedSecond;
         private TwoHandCombinationOptions _pendingHalfDerivedKind;
@@ -2649,13 +2650,14 @@ namespace GestureSample.Maui.Models
             if (startBothAtBottom)
             {
                 var bottomCombinations = allowedCombinations.Where(item =>
-                    item.Case is 6 or 8 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 23).ToArray();
+                    item.Case is 6 or 8 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 23 or 25).ToArray();
                 if (bottomCombinations.Length > 0)
                     allowedCombinations = bottomCombinations;
             }
             var selectedCombination = allowedCombinations[random.Next(allowedCombinations.Length)];
             int combination = selectedCombination.Case;
             _twoHandCombinationKind = selectedCombination.Option;
+            _twoHandCombinationUpperMovesDown = false;
             ((int Lower, int Upper) Left, (int Lower, int Upper) Right) first;
             ((int Lower, int Upper) Left, (int Lower, int Upper) Right) second;
             ((int Lower, int Upper) Left, (int Lower, int Upper) Right)? linkedTarget = null;
@@ -2865,16 +2867,33 @@ namespace GestureSample.Maui.Models
                     break;
                 case 25: // Increase whole and subtracted part equally; preserve the difference.
                 case 26: // Increase whole; carry the same-size part to its new upper edge.
+                    bool easyBothUpper = easy && combination == 25;
                     int raisedWhole = Config.KeyboardConfig.RandomizeTwoHandCombinationSizes
-                        ? random.Next(5, rows) : Math.Min(7, rows - 1);
+                        ? random.Next(5, rows) : Math.Min(easyBothUpper ? 5 : 7, rows - 1);
                     int raisedPart = Config.KeyboardConfig.RandomizeTwoHandCombinationSizes
-                        ? random.Next(2, raisedWhole - 1) : 3;
+                        ? random.Next(2, raisedWhole - 1) : (easyBothUpper ? 2 : 3);
                     int raise = Config.KeyboardConfig.RandomizeTwoHandCombinationSizes
                         ? random.Next(1, Math.Min(3, rows - raisedWhole) + 1)
-                        : Math.Min(2, rows - raisedWhole);
-                    first = ((0, raisedWhole - 1), (raisedWhole - raisedPart, raisedWhole - 1));
-                    second = ((0, raisedWhole + raise - 1),
-                        (raisedWhole - raisedPart + (combination == 26 ? raise : 0), raisedWhole + raise - 1));
+                        : Math.Min(easyBothUpper ? 1 : 2, rows - raisedWhole);
+                    if (easyBothUpper && startBothAtBottom)
+                    {
+                        // Part + missing complement = whole: 2+?=5 -> 3+?=6.
+                        // Each base stays down while the two upper fingers rise equally.
+                        first = ((0, raisedWhole - 1), (0, raisedPart - 1));
+                        second = ((0, raisedWhole + raise - 1), (0, raisedPart + raise - 1));
+                    }
+                    else
+                    {
+                        // Top-aligned subtraction: 5-2 -> 6-3, with the same difference.
+                        first = ((0, raisedWhole - 1), (raisedWhole - raisedPart, raisedWhole - 1));
+                        second = ((0, raisedWhole + raise - 1),
+                            (raisedWhole - raisedPart + (combination == 26 ? raise : 0), raisedWhole + raise - 1));
+                    }
+                    if (easyBothUpper && allowDownsizing && random.Next(2) == 0)
+                    {
+                        (first, second) = (second, first);
+                        _twoHandCombinationUpperMovesDown = true;
+                    }
                     break;
                 default: // Whole + half -> whole + one less than half.
                     int lessWholeSize = RandomEvenCombinationSize(random, rows, minimum: 6);
@@ -2921,7 +2940,10 @@ namespace GestureSample.Maui.Models
                 int leftSize = first.Left.Upper - first.Left.Lower + 1;
                 // Prefer continuity across questions, but never make a selected
                 // exercise impossible when it needs a different whole size.
-                if (!oneStepIntro && _preferredCombinationLeftSize is int preferred && leftSize != preferred &&
+                // A fixed-size two-way upper-finger task has different initial sizes
+                // in each direction. Continuity must not lock it into one direction.
+                if (!oneStepIntro && (!easy || selectedCombination.Option != TwoHandCombinationOptions.RaiseBothEqually) &&
+                    _preferredCombinationLeftSize is int preferred && leftSize != preferred &&
                     preferenceAttempt < 12)
                     return GenerateTwoHandCombinationPair(random, preferenceAttempt + 1, selectedCombination.Option);
                 _preferredCombinationLeftSize = leftSize;
@@ -3758,6 +3780,9 @@ namespace GestureSample.Maui.Models
         public bool HasMovingSharedBoundary => _twoHandCombinationKind is
             TwoHandCombinationOptions.Associativity or TwoHandCombinationOptions.ResizeLowerAttached;
 
+        private string GetBothUpperActionText() => _twoHandCombinationUpperMovesDown
+            ? "LOWER BOTH EQUALLY" : "RAISE BOTH EQUALLY";
+
         public string GetTwoHandTransformationActionText() => _twoHandCombinationKind switch
         {
             TwoHandCombinationOptions.Commutativity => "COMMUTATIVITY",
@@ -3787,7 +3812,7 @@ namespace GestureSample.Maui.Models
             TwoHandCombinationOptions.DecreaseLowerByOne => "DECREASE LOWER BY ONE",
             TwoHandCombinationOptions.DecreaseUpperByOne => "DECREASE UPPER BY ONE",
             TwoHandCombinationOptions.SubtrahendOneStepSmaller => "SUBTRACT ONE LESS",
-            TwoHandCombinationOptions.RaiseBothEqually => "RAISE BOTH EQUALLY",
+            TwoHandCombinationOptions.RaiseBothEqually => GetBothUpperActionText(),
             TwoHandCombinationOptions.RaiseAnchorOnly => "RAISE THE ANCHOR ONLY",
             _ => string.Empty
         };
