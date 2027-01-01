@@ -1,4 +1,5 @@
 using GestureSample.Maui.Data;
+using GestureSample.Maui.Models;
 using GestureSample.Maui.Handlers;
 using System.Text.RegularExpressions;
 
@@ -15,6 +16,15 @@ Check(AppLanguage.Translate("LEFT", InterfaceLanguage.Russian) == "СЛЕВА", 
 Check(AppLanguage.Translate("Right", InterfaceLanguage.Russian) == "Правая", "Right label has its own translation");
 Check(AppLanguage.Translate("RIGHT", InterfaceLanguage.Russian) == "СПРАВА", "Uppercase right cue has its own translation");
 ServiceHelper.Session.ActiveUser = firstUser;
+Check(GripSoundPreferences.Current == GripInstrument.Rhodes, "Sound is enabled with Rhodes by default");
+GripSoundPreferences.Instrument = GripInstrument.Acoustic;
+GripSoundPreferences.Enabled = false;
+Check(GripSoundPreferences.Current == null, "Global mute");
+ServiceHelper.Session.ActiveUser = new TestUser { Id = Guid.NewGuid() };
+Check(GripSoundPreferences.Current == GripInstrument.Rhodes, "Separate users have independent sound settings");
+ServiceHelper.Session.ActiveUser = firstUser;
+GripSoundPreferences.Enabled = true;
+Check(GripSoundPreferences.Current == GripInstrument.Acoustic, "Mute preserves the selected instrument");
 Check(LanguagePreferences.Get() == InterfaceLanguage.English, "Existing users default to English");
 LanguagePreferences.Set(InterfaceLanguage.Hebrew, false, false);
 LanguagePreferences.Set(InterfaceLanguage.Russian, true, false);

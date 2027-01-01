@@ -19,6 +19,7 @@ public sealed class LanguageSettingsView : VerticalStackLayout
     {
         _gripping = gripping;
         Spacing = 6;
+        Children.Add(new GripSoundSettingsView(gripping));
         Children.Add(_heading);
         Children.Add(_textLabel);
         Children.Add(_text);
@@ -50,6 +51,7 @@ public sealed class LanguageSettingsView : VerticalStackLayout
         _loading = true;
         FlowDirection = LanguagePreferences.Get(gripping: _gripping) == InterfaceLanguage.Hebrew
             ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        foreach (var sounds in Children.OfType<GripSoundSettingsView>()) sounds.Reload();
         foreach (var options in Children.OfType<GripChildOptionsView>()) options.Reload();
         _heading.Text = T("Language");
         _textLabel.Text = T("Text language");

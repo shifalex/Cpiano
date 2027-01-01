@@ -504,6 +504,7 @@ namespace GestureSample.Views.Tests
             await host.FadeStaticOverlayAlphaAsync(0.18f, ScaleTutorialMs(220u), "TutStaticDimIn");
             try
             {
+                _pianoKeyboard?.PlayGripQuestion(tutorialAnswer);
                 await host.PulseBitsAsync(
                     tutorialAnswer,
                     fadeInMs: ScaleTutorialMs(280u),
@@ -2357,7 +2358,10 @@ namespace GestureSample.Views.Tests
                             _keyboardTask1.HeightRequest = PIANO_HEIGHT1;
                             _keyboardTask2.HeightRequest = PIANO_HEIGHT1;
                         }
-                        _keyboardTask1.PianoInit(((BitArrayGamePlay)_gamePlay).BitArrayQuestion);
+                        var questionBits = ((BitArrayGamePlay)_gamePlay).BitArrayQuestion;
+                        _keyboardTask1.PianoInit(questionBits);
+                        if (!_config.KeyboardOnly)
+                            _pianoKeyboard?.PlayGripQuestion(questionBits);
                         if (_gamePlay.CurrentOperation == Operation.ExclusiveOr)
                             ApplyXorQuestionPalette();
                         _taskMainHost?.SetSharedBoundaryGuideEnabled(
@@ -2369,7 +2373,7 @@ namespace GestureSample.Views.Tests
                             if (_config.KeyboardOnly)
                             {
                                 _taskMainHost.SetStaticOverlayAlpha(KeyboardOverlayHost.DefaultStaticOverlayAlpha);
-                                _taskMainHost.SetStaticBits(((BitArrayGamePlay)_gamePlay).BitArrayQuestion);
+                                ShowGripPreview(_taskMainHost, questionBits);
                                 if (newExercise) _taskMainHost.NotifyNextCombinationVisible();
                                 _taskMainHost.SetPrecisionPinchGuideVisible(
                                     _config.KeyboardConfig.IsPrecisionPinchExercise &&
@@ -2423,7 +2427,7 @@ namespace GestureSample.Views.Tests
                                                             settleMs: 0);
                                                     }
                                                 }
-                                                _taskMainHost.SetStaticBits(memorizeGamePlay.GetSequenceMemorizeSecondPreview());
+                                                ShowGripPreview(_taskMainHost, memorizeGamePlay.GetSequenceMemorizeSecondPreview());
                                                 await HoldSequencePreviewAsync(_taskMainHost, second: true,
                                                     GetSecondStatePreviewDuration());
                                             }
@@ -3006,12 +3010,18 @@ namespace GestureSample.Views.Tests
             Console.WriteLine(message);
         }
 
+        private string GripPrompt(string actionText) =>
+            _gamePlay.CurrentOperation == Operation.Copy &&
+            _config.KeyboardConfig is { SupportsGripChildAssistance: true,
+                PrecisionPinchMemorizeDelaySeconds: > 0, IsTwoHandCopyMemorize: false }
+                ? "MEMORIZE" : actionText;
+
         private string BuildActionTextWithDebug(string actionText)
         {
             if (_config.KeyboardConfig?.IsTwoHandCombinationMemorize == true &&
                 _gamePlay is BitArrayGamePlay combination)
                 actionText = GetCombinationDisplayText(combination);
-            actionText = AppLanguage.Text(actionText, _config.KeyboardConfig?.IsVerticalPrecisionPinchExercise == true);
+            actionText = AppLanguage.Text(GripPrompt(actionText), _config.KeyboardConfig?.IsVerticalPrecisionPinchExercise == true);
             if (_gamePlay is not BitArrayGamePlay arrowGamePlay ||
                 _config.KeyboardConfig?.AllowedArrowMovementModes == ArrowMovementModeFlags.None)
             {
@@ -4097,7 +4107,9 @@ namespace GestureSample.Views.Tests
                 await koh.FadeStaticOverlayAlphaAsync(0.22f, ScaleTutorialMs(180u), "TutStaticDimIn");
                 try
                 {
-                    await RunFullHandTutorialAsync(gp.GetTutorialQuestionBits());
+                    bool[] handBits = gp.GetTutorialQuestionBits();
+                    _pianoKeyboard?.PlayGripQuestion(handBits);
+                    await RunFullHandTutorialAsync(handBits);
                 }
                 finally
                 {
@@ -4108,6 +4120,7 @@ namespace GestureSample.Views.Tests
 
             if (gp.UsesPrecisionShiftTutorial())
             {
+                _pianoKeyboard?.PlayGripQuestion(gp.GetTutorialQuestionBits());
                 await koh.FadeStaticOverlayAlphaAsync(0.18f, ScaleTutorialMs(220u), "PrecisionShiftDimIn");
                 try
                 {
@@ -4323,6 +4336,7 @@ namespace GestureSample.Views.Tests
                 await koh.FadeStaticOverlayAlphaAsync(0.18f, ScaleTutorialMs(220u), "TutStaticDimIn");
                 try
                 {
+                    _pianoKeyboard?.PlayGripQuestion(tutorialAnswer);
                     await koh.PulseBitsAsync(tutorialAnswer, fadeInMs: ScaleTutorialMs(280u), holdMs: ScaleTutorialMs(2200u), fadeOutMs: ScaleTutorialMs(380u));
                 }
                 finally
@@ -4566,7 +4580,7 @@ namespace GestureSample.Views.Tests
                 _logicalColorActionLayout.IsVisible = false;
                 _lblAction.Text = _config.KeyboardConfig?.IsTwoHandCombinationMemorize == true
                     ? AppLanguage.Text(GetCombinationDisplayText(gp), true)
-                    : AppLanguage.Text(gp.CurrentOperation.ToDString(), _config.KeyboardConfig?.IsVerticalPrecisionPinchExercise == true);
+                    : AppLanguage.Text(GripPrompt(gp.CurrentOperation.ToDString()), _config.KeyboardConfig?.IsVerticalPrecisionPinchExercise == true);
                 return;
             }
 
@@ -5110,6 +5124,7 @@ namespace GestureSample.Views.Tests
                 CaptureCompletedExerciseReview();
 
             await ApplyPostCheckDelayAsync(checkResult, isKeyboardSubmission, willAdvanceToNextExercise);
+            _pianoKeyboard?.EndGripFeedback();
 
             if (_manualExerciseAdvance && checkResult.IsCorrect && !checkResult.RefreshCurrentQuestion)
             {
@@ -5510,6 +5525,12 @@ namespace GestureSample.Views.Tests
             }
         }
 
+        private void ShowGripPreview(KeyboardOverlayHost host, bool[] bits)
+        {
+            host.SetStaticBits(bits);
+            _pianoKeyboard?.PlayGripQuestion(bits);
+        }
+
         private static void ShowDimmedStartingGrip(KeyboardOverlayHost host, BitArrayGamePlay gamePlay)
         {
             // Restore only the faint reference, without replaying the initial state.
@@ -5582,20 +5603,20 @@ namespace GestureSample.Views.Tests
                 if (_config.KeyboardConfig.IsTwoHandCombinationMemorize &&
                     !memorizeBoth && _config.KeyboardConfig.AskOnlyTwoHandCombinationTarget)
                 {
-                    host.SetStaticBits(gamePlay.GetSequenceMemorizeFirstPreview());
+                    ShowGripPreview(host, gamePlay.GetSequenceMemorizeFirstPreview());
                     await HoldSequencePreviewAsync(host, second: false, TimeSpan.FromSeconds(seconds));
                     await host.FadeStaticOverlayAlphaAsync(0.18f, 500u, "PersistentQuestionFade");
                     return;
                 }
                 if (_config.KeyboardConfig.IsPrecisionPinchSequenceMemorize)
                 {
-                    host.SetStaticBits(gamePlay.GetSequenceMemorizeFirstPreview());
+                    ShowGripPreview(host, gamePlay.GetSequenceMemorizeFirstPreview());
                     await HoldSequencePreviewAsync(host, second: false, TimeSpan.FromSeconds(seconds));
-                    host.SetStaticBits(gamePlay.GetSequenceMemorizeSecondPreview());
+                    ShowGripPreview(host, gamePlay.GetSequenceMemorizeSecondPreview());
                 }
                 else
                 {
-                    host.SetStaticBits(gamePlay.GetTutorialQuestionBits());
+                    ShowGripPreview(host, gamePlay.GetTutorialQuestionBits());
                 }
                 if (_config.KeyboardConfig.IsPrecisionPinchSequenceMemorize)
                     await HoldSequencePreviewAsync(host, second: true, GetSecondStatePreviewDuration());
@@ -7648,7 +7669,7 @@ namespace GestureSample.Views.Tests
                     }
 
                     bool showStageSideControls =
-                        _config.KeyboardConfig.SupportsGripChildAssistance ||
+                        UsesGrippingKeyboardDesign() ||
                         _config.KeyboardConfig.IsTwoHandCombinationMemorize ||
                         (_config.KeyboardConfig.IsPrecisionShiftExercise &&
                          _config.KeyboardConfig.PrecisionShiftBothHands);
@@ -7679,20 +7700,23 @@ namespace GestureSample.Views.Tests
                         };
                         settingsButton.Clicked += async (_, _) =>
                         {
-                            if (_config.KeyboardConfig.SupportsGripChildAssistance)
+                            if (UsesGrippingKeyboardDesign() && !_config.KeyboardConfig.IsTwoHandCombinationMemorize)
                             {
+                                var settings = new VerticalStackLayout
+                                {
+                                    Spacing = 16,
+                                    Children = { new GripSoundSettingsView(), new StageNavigationSettingsView(_config.GameName) }
+                                };
+                                if (_config.KeyboardConfig.SupportsGripChildAssistance)
+                                    settings.Add(new GripChildOptionsView());
                                 await Navigation.PushAsync(new ContentPage
                                 {
-                                    Title = AppLanguage.Text("Options for young children", true),
+                                    Title = AppLanguage.Text("Stage settings", true),
                                     FlowDirection = LanguagePreferences.Get(gripping: true) == InterfaceLanguage.Hebrew
                                         ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
                                     Padding = 20,
                                     BackgroundColor = Color.FromArgb("#FFF9F4"),
-                                    Content = new ScrollView { Content = new VerticalStackLayout
-                                    {
-                                        Spacing = 16,
-                                        Children = { new StageNavigationSettingsView(_config.GameName), new GripChildOptionsView() }
-                                    } }
+                                    Content = new ScrollView { Content = settings }
                                 });
                                 return;
                             }
@@ -7808,7 +7832,9 @@ namespace GestureSample.Views.Tests
                         try
                         {
                             await MarkCurrentKeyboardQuestionTutorialUsedAsync();
-                            await _taskMainHost.ShowGripHandTutorialAsync(handGamePlay.GetTutorialQuestionBits());
+                            bool[] handBits = handGamePlay.GetTutorialQuestionBits();
+                            _pianoKeyboard?.PlayGripQuestion(handBits);
+                            await _taskMainHost.ShowGripHandTutorialAsync(handBits);
                         }
                         finally
                         {
@@ -7866,7 +7892,7 @@ namespace GestureSample.Views.Tests
                         try
                         {
                             _taskMainHost.SetStaticOverlayAlpha(KeyboardOverlayHost.DefaultStaticOverlayAlpha);
-                            _taskMainHost.SetStaticBits(animatedGamePlay.GetSequenceMemorizeFirstPreview());
+                            ShowGripPreview(_taskMainHost, animatedGamePlay.GetSequenceMemorizeFirstPreview());
                             await HoldSequencePreviewAsync(_taskMainHost, second: false, TimeSpan.FromSeconds(Math.Max(1,
                                 _config.KeyboardConfig.PrecisionPinchMemorizeDelaySeconds)));
                             _taskMainHost.SetStaticBits(Array.Empty<bool>());
@@ -7892,7 +7918,7 @@ namespace GestureSample.Views.Tests
                                     Colors.DarkOrange,
                                     settleMs: 0);
                             }
-                            _taskMainHost.SetStaticBits(animatedGamePlay.GetSequenceMemorizeSecondPreview());
+                            ShowGripPreview(_taskMainHost, animatedGamePlay.GetSequenceMemorizeSecondPreview());
                             await HoldSequencePreviewAsync(_taskMainHost, second: true, GetSecondStatePreviewDuration());
                             if (_config.KeyboardConfig.IsTwoHandCombinationMemorize)
                             {

@@ -20,7 +20,8 @@ namespace GestureSample.Maui.Models
         }
 
         public GripSoundPlayer CreateGripSoundPlayer() => new(
-            stream => _audioManager.CreatePlayer(stream), FileSystem.OpenAppPackageFileAsync);
+            stream => _audioManager.CreatePlayer(stream), FileSystem.OpenAppPackageFileAsync,
+            () => GestureSample.Maui.Handlers.GripSoundPreferences.Current);
 
         /// <summary>
         /// Plays the spoken number 1–10 from an embedded audio file.

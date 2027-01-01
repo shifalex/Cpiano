@@ -68,7 +68,7 @@ public partial class SimpleViewCellsPage
         // fallback only for activities without a settings screen of their own.
         bool hasStageSettings = _config.NumberPractice != null || _config.KeyboardConfig?.IsArrow == true ||
             (_config.KeyboardConfig?.ArrowLabelExerciseMode ?? GestureSample.Maui.ArrowLabelExerciseMode.None) != GestureSample.Maui.ArrowLabelExerciseMode.None ||
-            _config.KeyboardConfig?.SupportsGripChildAssistance == true ||
+            UsesGrippingKeyboardDesign() ||
             _config.KeyboardConfig?.IsTwoHandCombinationMemorize == true ||
             _config.GameName.StartsWith("Shift by", StringComparison.Ordinal) ||
             _config.GameName is "Group to side" or "Mixed one operation" or "Mixed two keyboards" or "Or-And-XOR" or "Or-And-Neutralise";

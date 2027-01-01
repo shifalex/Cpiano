@@ -51,9 +51,19 @@ namespace GestureSample.Maui.Models
         private long _recordingStarted;
         private DateTime _recordingStartedAt;
 
-        private void ClearPrecisionGlides()
+        public void PlayGripQuestion(bool[] bits)
         {
-            _gripSounds?.StopAll();
+            if (_gripSounds != null && bits != null)
+                _ = _gripSounds.PlayQuestionAsync(bits, _pianoConfig.Rows, _pianoConfig.KeysInRow);
+        }
+
+        protected void BeginGripFeedback() => _gripSounds?.BeginFeedback();
+        public void EndGripFeedback() => _gripSounds?.EndFeedback();
+
+        private void ClearPrecisionGlides(bool blockingInput = false)
+        {
+            if (blockingInput) _gripSounds?.BlockInput();
+            else _gripSounds?.StopAll();
             _glidingPrecisionKeys.Clear();
             _glideMotion.Clear();
             _pendingPrecisionTargets.Clear();
@@ -87,7 +97,7 @@ namespace GestureSample.Maui.Models
             GripGate?.SetBlocked(blocked);
             if (blocked)
             {
-                ClearPrecisionGlides();
+                ClearPrecisionGlides(blockingInput: true);
                 _draggingKeyIndex = null;
                 _draggingKeyColor = Colors.Transparent;
             }
@@ -1077,7 +1087,7 @@ After:
 
         private async Task CompletePrecisionGlideAsync(MR.Gestures.Button origin)
         {
-            _gripSounds?.Stop(Convert.ToInt32(origin.CommandParameter));
+            _gripSounds?.Release(Convert.ToInt32(origin.CommandParameter));
             _pendingPrecisionTargets.Remove(Convert.ToInt32(origin.CommandParameter));
             _glideMotion.End(Convert.ToInt32(origin.CommandParameter));
             // A question transition clears the glide map while fingers may still
@@ -1259,7 +1269,7 @@ After:
 
             // A cancelled MR callback can hand the contact to the native pan.
             // Keep it registered until that pan (or a real Up) releases the key.
-            _gripSounds?.Stop(Convert.ToInt32(origin.CommandParameter));
+            _gripSounds?.Release(Convert.ToInt32(origin.CommandParameter));
             _pendingPrecisionTargets.Remove(Convert.ToInt32(releasedKey.CommandParameter));
             _glideMotion.End(Convert.ToInt32(releasedKey.CommandParameter));
             if (GripGate != null && !GripGate.Release(Convert.ToInt32(releasedKey.CommandParameter)))

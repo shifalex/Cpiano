@@ -8,5 +8,7 @@
   <ItemGroup>
     <Compile Include="../../Handlers/LanguagePreferences.cs" Link="LanguagePreferences.cs" />
     <Compile Include="../../Handlers/AppLanguage.cs" Link="AppLanguage.cs" />
+    <Compile Include="../../Handlers/GripSoundPreferences.cs" Link="GripSoundPreferences.cs" />
+    <Compile Include="../../Models/PianoKeyboard/Core/GripPentatonicScale.cs" Link="GripPentatonicScale.cs" />
   </ItemGroup>
 </Project>

@@ -229,6 +229,7 @@ namespace GestureSample.Maui.Models
                 if (GripGate != null && checkResult.IsCorrect)
                 {
                     GripGate.RememberCorrectAnswerHold();
+                    BeginGripFeedback();
                     SetExternalInputBlocked(true);
                 }
                 if (CheckCompletedAsync != null)
@@ -243,6 +244,7 @@ namespace GestureSample.Maui.Models
             }
             finally
             {
+                EndGripFeedback();
                 _isChecking = false;
                 if (_isLifecycleActive)
                     timer.Start();
